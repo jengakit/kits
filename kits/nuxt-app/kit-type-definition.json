@@ -1,0 +1,63 @@
+{
+  "schema_version": "7",
+  "kit_name": "nuxt-app",
+  "kit_family": "codegen",
+  "version": "1.1.6",
+  "display_name": "Nuxt App",
+  "description": "Nuxt 3 app styled with Tailwind CSS, built from your description. Everything lives in the one page file.",
+  "category": "frontend",
+  "author": "jengakit",
+  "kit_min_jengakit_version": "0.10.0",
+  "kit_language": "node",
+  "kit_base_image": "node:20-slim",
+  "kit_port": 3000,
+  "kit_network": {
+    "ingress_variant": "standard"
+  },
+  "kit_deploy": {
+    "method": "deployment",
+    "validate_method": "http-check"
+  },
+  "capabilities": [
+    "http",
+    "ingress"
+  ],
+  "ui": {
+    "pill_label": "Nuxt",
+    "hint": "e.g. a landing page for a dentist, a portfolio site, a pricing page, a product tour",
+    "description": "Nuxt page built from your description."
+  },
+  "sample_prompts": [
+    "A landing page for a dental practice with services and opening hours",
+    "A portfolio site for an architect with a project gallery and contact section",
+    "A pricing page with three plans and a FAQ",
+    "A recipe page with ingredients, steps and a print button"
+  ],
+  "kit_template_dir": "templates",
+  "kit_required_files": [
+    "Dockerfile",
+    "package.json",
+    "nuxt.config.ts",
+    "tailwind.config.cjs",
+    "app.vue",
+    "pages/index.vue",
+    "public/favicon.svg"
+  ],
+  "kit_template_overlay_exclude": [
+    "pages/index.vue"
+  ],
+  "kit_template_overlay_force": [
+    "app.vue",
+    "nuxt.config.ts",
+    "tailwind.config.cjs",
+    "public/favicon.svg"
+  ],
+  "kit_prompts": {
+    "codegen_rules": "prompts/codegen-rules.txt"
+  },
+  "resources": {
+    "cpu": "m",
+    "memory": "s",
+    "storage": "none"
+  }
+}

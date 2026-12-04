@@ -1,0 +1,3 @@
+# Lines allowed to keep a forbidden pattern. Format: path<TAB>regex searched in the line.
+# Every entry needs a reason. An entry that matches nothing fails the check.
+

@@ -1,0 +1,39 @@
+{
+  "schema_version": "7",
+  "kit_name": "compose-repo-importer",
+  "kit_family": "importer",
+  "version": "1.0.3",
+  "display_name": "Compose Repo Importer",
+  "description": "Brings a multi-service project from a code repository online as one app, reachable at a single public web address.",
+  "category": "importer",
+  "author": "jengakit",
+  "kit_min_jengakit_version": "0.10.0",
+  "kit_port": 8080,
+  "kit_network": {
+    "ingress_variant": "standard"
+  },
+  "kit_deploy": {
+    "method": "deployment",
+    "validate_method": "http-check"
+  },
+  "capabilities": [
+    "http",
+    "ingress",
+    "multi-service"
+  ],
+  "ui": {
+    "pill_label": "Compose Import",
+    "hint": "e.g. deploy https://github.com/user/repo (has docker-compose.yml)",
+    "description": "Brings a multi-service project online from its code repository: the web app gets one public address and its supporting services stay private to the project."
+  },
+  "sample_prompts": [
+    "Deploy https://github.com/user/repo (has docker-compose.yml)",
+    "Import a multi-service compose repo into jengaKIT",
+    "Run a docker-compose stack from a git repository"
+  ],
+  "resources": {
+    "cpu": "m",
+    "memory": "m",
+    "storage": "none"
+  }
+}

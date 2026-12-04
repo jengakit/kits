@@ -1,0 +1,22 @@
+# Engine files vendored into this repo. The engine is the
+# source of record, and its "Kits repo copies" check compares these copies with
+# the engine's files on this repo's dev branch. A change to a copied file lands
+# in this order: open both pull requests together, merge this repo's one into
+# dev first (do not release it), re-run the engine check and merge the engine
+# pull request, cut the engine release, then merge dev to main here the same
+# day. Record the engine merge commit and release below.
+engine_commit: c855a5b04403361a5575b789dfc6a021b357c1ff
+engine_release: v0.10.0
+
+# repo path                        <- engine path (identical unless noted)
+schema/board-descriptor.v1.json    <- lib/schema/board-descriptor.v1.json
+schema/kit-type-definition.v7.json <- lib/schema/kit-type-definition.v7.json
+schema/persona-spec.v1.json        <- lib/schema/persona-spec.v1.json
+schema/registry-spec.v1.json       <- lib/schema/registry-spec.v1.json
+boards/*.json                      <- lib/boards/*.json
+tools/kit_bundler.py               <- lib/services/kit_bundler.py
+tools/schema_versions.py           <- lib/schema_versions.py
+tools/board_registry.py            <- lib/services/devices/board_registry.py (paths rewritten, missing boards fatal)
+scripts/validate-kits.py           <- scripts/validate-kits.py (adapted)
+scripts/publish-kits.py            <- scripts/publish-kits.py (adapted)
+scripts/refresh-registry-index.py  <- scripts/refresh-registry-index.py (adapted)

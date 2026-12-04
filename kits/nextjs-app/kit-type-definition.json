@@ -1,0 +1,71 @@
+{
+  "schema_version": "7",
+  "kit_name": "nextjs-app",
+  "kit_family": "codegen",
+  "version": "1.1.6",
+  "display_name": "Next.js App",
+  "description": "Next.js 14 app with Tailwind CSS, Lucide icons and Recharts, built from your description. Everything lives in the one page file; for records that are kept between visits, use nextjs-crud.",
+  "category": "fullstack",
+  "author": "jengakit",
+  "kit_min_jengakit_version": "0.10.0",
+  "kit_language": "node",
+  "kit_base_image": "node:20-slim",
+  "kit_port": 3000,
+  "kit_network": {
+    "ingress_variant": "standard"
+  },
+  "kit_deploy": {
+    "method": "deployment",
+    "validate_method": "http-check"
+  },
+  "capabilities": [
+    "http",
+    "ingress"
+  ],
+  "ui": {
+    "pill_label": "Next.js App",
+    "hint": "e.g. a landing page for a towing company, a portfolio site, a pricing page, a product tour",
+    "description": "Next.js page built from your description."
+  },
+  "sample_prompts": [
+    "A landing page for a towing company with a request form",
+    "A portfolio site for a photographer with a contact section",
+    "A pricing page with three plans and a FAQ",
+    "A product tour page with feature sections and a sign-up form"
+  ],
+  "kit_template_dir": "templates",
+  "kit_required_files": [
+    "Dockerfile",
+    "package.json",
+    "next.config.js",
+    "tailwind.config.js",
+    "postcss.config.js",
+    "app/layout.jsx",
+    "app/page.jsx",
+    "app/globals.css",
+    "jsconfig.json",
+    "components.json",
+    "app/icon.svg"
+  ],
+  "kit_template_overlay_exclude": [
+    "app/page.jsx",
+    "app/globals.css"
+  ],
+  "kit_template_overlay_force": [
+    "app/layout.jsx",
+    "next.config.js",
+    "tailwind.config.js",
+    "postcss.config.js",
+    "jsconfig.json",
+    "components.json",
+    "app/icon.svg"
+  ],
+  "kit_prompts": {
+    "codegen_rules": "prompts/codegen-rules.txt"
+  },
+  "resources": {
+    "cpu": "xs",
+    "memory": "s",
+    "storage": "none"
+  }
+}
