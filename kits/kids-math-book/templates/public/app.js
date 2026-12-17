@@ -29,13 +29,13 @@
   }
 
   function buildScreens(book) {
-    var list = [{ kind: "cover", title: book.title }];
+    var list = [{ kind: "cover", title: book.title, picture: book.cover }];
     book.pages.forEach(function (p, i) {
-      list.push({ kind: "page", text: p.text, example: p.example || null, n: i + 1, of: book.pages.length });
+      list.push({ kind: "page", text: p.text, picture: p.picture, example: p.example || null, n: i + 1, of: book.pages.length });
     });
-    list.push({ kind: "try", title: book.tryThis.title, text: book.tryThis.text });
+    list.push({ kind: "try", title: book.tryThis.title, text: book.tryThis.text, picture: book.tryThis.picture });
     book.quiz.forEach(function (q, i) {
-      list.push({ kind: "quiz", q: q, index: i, of: book.quiz.length });
+      list.push({ kind: "quiz", q: q, picture: q.picture, index: i, of: book.quiz.length });
     });
     list.push({ kind: "end", total: book.quiz.length });
     return list;
@@ -49,23 +49,54 @@
     return "";
   }
 
+  // The picture on a worked-example page follows the steps the child has opened.
+  function stageOf(s) {
+    var full = Pictures.stages(s.picture);
+    if (!s.example) return full;
+    var t = revealed[s.n] || 0;
+    return Math.round(t * full / (s.example.steps.length + 1));
+  }
+
+  function figure(spec, stage) {
+    var box = el("div", "figure");
+    try {
+      if (spec && spec.type === "custom") {
+        var img = document.createElement("img");
+        img.src = Pictures.freeformSrc(spec);
+        img.alt = Pictures.describe(spec);
+        box.appendChild(img);
+      } else {
+        box.innerHTML = Pictures.svg(spec, stage);
+        box.setAttribute("role", "img");
+        box.setAttribute("aria-label", Pictures.describe(spec));
+      }
+    } catch (_) {
+      box.textContent = "";
+    }
+    return box;
+  }
+
   function render(inPlace) {
     var s = screens[at], page = $("page");
     if (!inPlace) stopSpeaking();
     page.textContent = "";
     if (s.kind === "cover") {
+      page.appendChild(figure(s.picture));
       page.appendChild(el("p", "kicker", "A math book"));
       page.appendChild(el("h2", "", s.title));
     } else if (s.kind === "page") {
+      page.appendChild(figure(s.picture, stageOf(s)));
       page.appendChild(el("p", "", s.text));
       if (s.example) renderExample(page, s);
     } else if (s.kind === "try") {
+      page.appendChild(figure(s.picture));
       page.appendChild(el("p", "kicker", "Try this at home"));
       page.appendChild(el("h2", "", s.title));
       page.appendChild(el("p", "", s.text));
     } else if (s.kind === "quiz") {
       renderQuiz(page, s);
     } else {
+      page.appendChild(figure({ type: "stars", got: score, of: s.total }));
       page.appendChild(el("p", "kicker", "Quiz done"));
       page.appendChild(el("h2", "", "You got " + score + " of " + s.total + "."));
       var again = el("button", "primary", "Ask another question");
@@ -106,6 +137,7 @@
   }
 
   function renderQuiz(page, s) {
+    page.appendChild(figure(s.picture));
     page.appendChild(el("p", "kicker", "Question " + (s.index + 1) + " of " + s.of));
     page.appendChild(el("h2", "", s.q.question));
     var box = el("div", "options");

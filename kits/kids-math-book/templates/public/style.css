@@ -54,7 +54,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .page {
   flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 22px;
   padding: clamp(20px, 5vw, 40px); display: flex; flex-direction: column; justify-content: center; gap: 18px;
-  font-size: clamp(1.5rem, 4.6vw, 2.2rem); line-height: 1.45;
+  font-size: clamp(1.3rem, 3.8vw, 1.9rem); line-height: 1.45;
 }
 .page:focus { outline: none; }
 .page h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.2; }
@@ -79,3 +79,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .steps { margin: 0; padding-left: 1.4em; }
 .steps li { margin: 4px 0; }
 .example .answer { font-weight: 700; color: var(--good); }
+.figure { display: flex; justify-content: center; }
+.figure svg, .figure img { width: 100%; height: auto; max-width: 560px; max-height: 46vh; border-radius: 18px; }
+.pop { animation: pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+@media (max-width: 420px) { .page { padding: 16px; gap: 14px; } .figure svg, .figure img { max-height: 40vh; } }

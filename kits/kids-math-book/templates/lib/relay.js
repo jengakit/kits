@@ -5,8 +5,8 @@
 
 const URL_ = process.env.JENGAKIT_LLM_URL || "";
 const TOKEN = process.env.JENGAKIT_LLM_TOKEN || "";
-const TIMEOUT_MS = Math.max(10, Number(process.env.BOOK_TIMEOUT_SECONDS) || 60) * 1000;
-const MAX_TOKENS = Number(process.env.BOOK_MAX_TOKENS) || 3000;
+const TIMEOUT_MS = Math.max(10, Number(process.env.BOOK_TIMEOUT_SECONDS) || 90) * 1000;
+const MAX_TOKENS = Number(process.env.BOOK_MAX_TOKENS) || 7000;
 
 class RelayError extends Error {
   constructor(code, message) {

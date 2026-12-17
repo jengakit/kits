@@ -3,6 +3,8 @@
 // Turns the model's reply into a book the page can trust. Anything that does
 // not fit the shape is refused here, so the page never has to guess.
 
+const pictures = require("./pictures");
+
 const MIN_PAGES = 6;
 const MAX_PAGES = 8;
 const QUIZ_SIZE = 3;
@@ -58,6 +60,8 @@ function normalise(raw) {
   if (!Array.isArray(data.pages)) throw new BookError("The book was incomplete.");
   const pages = data.pages.map((p) => {
     const page = { text: line(p && p.text, 420) };
+    const around = page.text + " " + (p && p.example && typeof p.example.problem === "string" ? p.example.problem : "");
+    page.picture = pictures.picture(p && p.picture, around, p && p.svg);
     const ex = p && p.example;
     if (ex && typeof ex === "object") {
       const steps = Array.isArray(ex.steps) ? ex.steps.map((s) => line(s, 160)) : [];
@@ -72,6 +76,7 @@ function normalise(raw) {
     title: line(data.tryThis && data.tryThis.title, 80),
     text: line(data.tryThis && data.tryThis.text, 500),
   };
+  tryThis.picture = pictures.picture(data.tryThis.picture, tryThis.title + " " + tryThis.text);
 
   if (!Array.isArray(data.quiz) || data.quiz.length !== QUIZ_SIZE) throw new BookError("The book was incomplete.");
   const quiz = data.quiz.map((q) => {
@@ -80,10 +85,13 @@ function normalise(raw) {
     if (options.length !== OPTIONS || !Number.isInteger(answer) || answer < 0 || answer >= OPTIONS) {
       throw new BookError("The book was incomplete.");
     }
-    return { question: line(q.question, 200), options, answer, why: line(q.why, 220) };
+    const question = line(q.question, 200);
+    return { question, options, answer, why: line(q.why, 220), picture: pictures.picture(q.picture, question) };
   });
 
-  return { offTopic: false, title: line(data.title, 90), pages, tryThis, quiz };
+  const title = line(data.title, 90);
+  const cover = pictures.picture(data.cover, title + " " + pages[0].text);
+  return { offTopic: false, title, cover, pages, tryThis, quiz };
 }
 
 module.exports = { normalise, cleanTopic, BookError, MIN_PAGES, MAX_PAGES, QUIZ_SIZE, MAX_TOPIC };
