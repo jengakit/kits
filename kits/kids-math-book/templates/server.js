@@ -76,16 +76,37 @@ async function makeBook(req, res) {
     return send(res, 400, { error: message });
   }
   try {
-    const text = await relay.ask(prompt.SYSTEM_PROMPT, prompt.userPrompt(topic));
-    return send(res, 200, book.normalise(text));
+    return send(res, 200, await writeBook(topic));
   } catch (err) {
     if (err instanceof relay.RelayError) {
-      return send(res, err.code === "unavailable" ? 503 : 502, { error: err.message });
+      return send(res, STATUS[err.code] || 500, { error: err.message });
     }
-    if (err instanceof book.BookError) return send(res, 502, { error: "The book was not ready. Try again." });
+    if (err instanceof book.BookError) return send(res, 500, { error: "The book was not ready. Try again." });
     console.error("book failed:", err && err.message);
     return send(res, 500, { error: "Something went wrong. Try again." });
   }
+}
+
+// The proxy in front of the app replaces a 502 or a 504 with its own HTML
+// page, which the browser then cannot read as JSON. So a failed book is a
+// 500, a busy relay a 429, and only a missing relay a 503.
+const STATUS = { unavailable: 503, busy: 429 };
+
+// Two tries. A reply that came back cut short or unreadable is usually the
+// model's variance, and a second ask is cheaper than a failed book.
+async function writeBook(topic) {
+  let last;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const text = await relay.ask(prompt.SYSTEM_PROMPT, prompt.userPrompt(topic));
+      return book.normalise(text);
+    } catch (err) {
+      const again = (err instanceof relay.RelayError && err.code === "cut") || err instanceof book.BookError;
+      if (!again) throw err;
+      last = err;
+    }
+  }
+  throw last;
 }
 
 function serveStatic(req, res) {
@@ -115,6 +136,8 @@ const server = http.createServer((req, res) => {
   if (req.method !== "GET") return send(res, 405, "Not allowed");
   return serveStatic(req, res);
 });
+
+module.exports = { server, writeBook };
 
 if (require.main === module) {
   server.listen(PORT, "0.0.0.0", () => console.log("listening on " + PORT));

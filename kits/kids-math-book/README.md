@@ -3,7 +3,7 @@
 A child types a math question and gets a short picture book that answers it. Every page, the cover,
 the home activity and each quiz question carries a picture that shows the idea.
 
-Version 1.0.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts
+Version 1.0.1. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts
 and nothing stored: a book lives in the page until it is closed.
 
 ## What a book has

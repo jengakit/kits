@@ -43,6 +43,9 @@ async function ask(systemPrompt, prompt) {
   }
   const text = [body && body.response, body && body.content, body && body.text].find((v) => typeof v === "string");
   if (!text) throw new RelayError("failed", "The book could not be written. Try again.");
+  // The relay says when the answer was cut at the token budget. Half a
+  // book is not a book, and the caller may ask once more.
+  if (body && body.finish_reason === "length") throw new RelayError("cut", "The book was cut short. Try again.");
   return text;
 }
 

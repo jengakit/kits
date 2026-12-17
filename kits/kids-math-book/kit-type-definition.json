@@ -2,7 +2,7 @@
   "schema_version": "7",
   "kit_name": "kids-math-book",
   "kit_family": "stamped",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "display_name": "Math Book",
   "description": "Ask any math question and get a short picture book that answers it. Each book has simple pages, worked examples to tap through, a try-it idea and a three-question quiz that checks the answers.",
   "category": "kids",

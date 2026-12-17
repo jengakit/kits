@@ -201,6 +201,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ topic: topic })
     }).then(function (r) {
+      var type = r.headers.get("content-type") || "";
+      if (type.indexOf("application/json") < 0) throw new Error("The book took too long. Try again.");
       return r.json().then(function (body) { return { ok: r.ok, body: body }; });
     }).then(function (r) {
       if (!r.ok) throw new Error((r.body && r.body.error) || "Try again.");
