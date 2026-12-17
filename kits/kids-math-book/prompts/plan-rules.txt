@@ -1,0 +1,5 @@
+Plan a deploy of this kit as a standard deploy. The kit is complete: it takes no
+changes from the deploy prompt.
+
+The app needs the text service address and token in JENGAKIT_LLM_URL and
+JENGAKIT_LLM_TOKEN. Without them the page opens and says books are not available.

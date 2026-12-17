@@ -1,0 +1,4 @@
+# Stamped-family persona spec. The kit ships a complete app under templates/
+# and has no placeholders to fill, so the substitutions list is empty.
+substitutions: []
+secrets_required: []

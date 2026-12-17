@@ -1,0 +1,19 @@
+This kit ships a complete app in templates/. Generate no files.
+
+The app asks a text service for each book. The wording the service receives
+lives in templates/lib/prompt.js and is the one place to change what a book
+contains.
+
+A book is:
+- a title
+- 6 to 8 pages of two or three short sentences, for ages 6 to 10
+- worked examples on at least 3 pages: a small problem, 2 to 4 steps, the answer
+- one "try this at home" page with a safe activity
+- a three-question quiz, three options each, checked in the page
+
+Subject: math only. Counting, shapes, fractions, patterns, measuring and simple
+ideas about algebra. A question outside math gets a kind redirect and three math
+questions to choose from.
+
+Content for children: encouraging, correct step by step, small whole numbers,
+no activity that needs heat or sharp tools.
