@@ -27,4 +27,4 @@ A senior-friendly, mobile-first KJV Bible application for jengaKIT.
 
 ## Validation
 
-This kit has been validated using `scripts/validate-all-kits.py` and follows all jengaKIT port and container standards.
+This kit has been validated using `scripts/validate-kits.py` and follows all jengaKIT port and container standards.
