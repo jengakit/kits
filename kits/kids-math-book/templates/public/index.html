@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Math Book</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="ask" class="screen" aria-labelledby="ask-title">
+    <h1 id="ask-title">Math Book</h1>
+    <form id="ask-form" autocomplete="off">
+      <label for="topic" class="sr">Your question</label>
+      <input id="topic" name="topic" type="text" maxlength="120" placeholder="e.g. how do fractions work" required>
+      <button type="submit" class="primary" id="make">Make my book</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <p id="ask-note" class="note" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="wait" class="screen" hidden aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="big">Writing your book...</p>
+  </section>
+
+  <section id="book" class="screen" hidden>
+    <div class="topbar">
+      <button type="button" class="quiet" id="home">New question</button>
+      <button type="button" class="quiet" id="speak" hidden>Read it to me</button>
+    </div>
+    <div class="page" id="page" tabindex="-1" aria-live="polite"></div>
+    <div class="nav">
+      <button type="button" class="secondary" id="back">Back</button>
+      <span id="count" class="count"></span>
+      <button type="button" class="primary" id="next">Next</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+"use strict";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const relay = require("./lib/relay");
+const book = require("./lib/book");
+const prompt = require("./lib/prompt");
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, "public");
+const MAX_BODY = 2048;
+const PER_MINUTE = Number(process.env.BOOK_PER_MINUTE) || 6;
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+};
+
+const hits = new Map();
+
+function allowed(ip) {
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= PER_MINUTE) {
+    hits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+
+function send(res, status, body, headers = {}) {
+  const isText = typeof body === "string";
+  res.writeHead(status, {
+    "Content-Type": isText ? "text/plain; charset=utf-8" : "application/json",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...headers,
+  });
+  res.end(isText ? body : JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new book.BookError("That question is too long."));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+async function makeBook(req, res) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  if (!allowed(ip)) return send(res, 429, { error: "Too many books. Wait a minute." });
+  let topic;
+  try {
+    const raw = JSON.parse((await readBody(req)) || "{}");
+    topic = book.cleanTopic(raw.topic);
+  } catch (err) {
+    const message = err instanceof book.BookError ? err.message : "Type a question first.";
+    return send(res, 400, { error: message });
+  }
+  try {
+    const text = await relay.ask(prompt.SYSTEM_PROMPT, prompt.userPrompt(topic));
+    return send(res, 200, book.normalise(text));
+  } catch (err) {
+    if (err instanceof relay.RelayError) {
+      return send(res, err.code === "unavailable" ? 503 : 502, { error: err.message });
+    }
+    if (err instanceof book.BookError) return send(res, 502, { error: "The book was not ready. Try again." });
+    console.error("book failed:", err && err.message);
+    return send(res, 500, { error: "Something went wrong. Try again." });
+  }
+}
+
+function serveStatic(req, res) {
+  const url = new URL(req.url, "http://local");
+  const rel = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const file = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 404, "Not found");
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, "Not found");
+    res.writeHead(200, {
+      "Content-Type": TYPES[path.extname(file)] || "application/octet-stream",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(data);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const pathname = (req.url || "/").split("?")[0];
+  if (pathname === "/healthz" && req.method === "GET") return send(res, 200, { ok: true });
+  if (pathname === "/api/state" && req.method === "GET") return send(res, 200, { available: relay.available() });
+  if (pathname === "/api/book") {
+    if (req.method !== "POST") return send(res, 405, { error: "Not allowed." });
+    return makeBook(req, res);
+  }
+  if (req.method !== "GET") return send(res, 405, "Not allowed");
+  return serveStatic(req, res);
+});
+
+if (require.main === module) {
+  server.listen(PORT, "0.0.0.0", () => console.log("listening on " + PORT));
+}
+
+module.exports = { server };
