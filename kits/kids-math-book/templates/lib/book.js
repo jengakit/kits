@@ -113,7 +113,7 @@ function normalise(raw, meta) {
     if (word) page.newWord = word;
     const ex = p && p.example;
     const around = page.text + " " + (ex && typeof ex.problem === "string" ? ex.problem : "");
-    page.picture = pictures.picture(p && p.picture, around, p && p.svg);
+    page.picture = pictures.picture(p && p.picture, around);
     if (ex && typeof ex === "object") {
       const steps = Array.isArray(ex.steps) ? ex.steps.map((s) => line(s, 160)) : [];
       if (steps.length < 1 || steps.length > 5) throw new BookError("The book was incomplete.");

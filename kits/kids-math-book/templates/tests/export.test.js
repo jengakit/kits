@@ -10,7 +10,7 @@ const sample = require("../public/sample-book.json");
 
 const PUBLIC = path.join(__dirname, "..", "public");
 const read = (f) => fs.readFileSync(path.join(PUBLIC, f), "utf8");
-const assets = { css: read("style.css"), strings: read("strings.js"), drawings: read("drawings.js"), pictures: read("pictures.js"), exporter: read("export.js"), reader: read("reader.js") };
+const assets = { css: read("style.css"), strings: read("strings.js"), drawings: read("drawings.js"), scene: read("scene.js"), pictures: read("pictures.js"), exporter: read("export.js"), reader: read("reader.js") };
 const esc = exporter.esc;
 
 test("the saved page holds the whole book", () => {
@@ -35,8 +35,8 @@ test("the saved page needs no network", () => {
   assert.ok(!/<link[^>]+href=/i.test(html), "link href");
   assert.ok(!/(src|href)\s*=\s*["']https?:/i.test(html), "remote reference");
   assert.ok(!/@import/i.test(html), "css import");
-  // Six inline scripts, and nothing inside them closes a script early.
-  assert.strictEqual((html.match(/<\/script>/gi) || []).length, 6);
+  // Seven inline scripts, and nothing inside them closes a script early.
+  assert.strictEqual((html.match(/<\/script>/gi) || []).length, 7);
 });
 
 test("the book data survives the trip and cannot close its script", () => {
@@ -52,11 +52,11 @@ test("the inline scripts run together", () => {
   const html = exporter.buildStandaloneHtml(sample, assets);
   // A script element ends at the first closing tag, as a browser reads it.
   const scripts = html.split("<script>\n").slice(1).map((s) => s.slice(0, s.indexOf("</script>")));
-  assert.strictEqual(scripts.length, 6);
+  assert.strictEqual(scripts.length, 7);
   const box = { console };
   box.window = box;
   vm.createContext(box);
-  for (const s of scripts.slice(0, 5)) vm.runInContext(s, box);
+  for (const s of scripts.slice(0, 6)) vm.runInContext(s, box);
   assert.strictEqual(typeof box.Reader.mount, "function");
   assert.strictEqual(typeof box.Export.buildStandaloneHtml, "function");
   assert.ok(box.Pictures.svg(sample.cover).startsWith("<svg"));

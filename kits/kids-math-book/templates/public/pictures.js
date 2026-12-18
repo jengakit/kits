@@ -3,12 +3,13 @@
 // The picture library. Each picture is drawn as SVG from a small spec of
 // numbers, so it is always correct and always present. A picture may have
 // stages (jumps, rows, pieces): stage 0 is the empty start, the last stage is
-// the finished picture. Pure functions: spec in, SVG text out.
+// the finished picture. Pure functions: spec in, SVG text out. A picture drawn
+// for one page out of shapes, arrows and labels lives in scene.js.
 
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.Pictures = factory();
-})(this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./scene.js"));
+  else root.Pictures = factory(root.Scene);
+})(this, function (Scene) {
   // Colours are the jenga v3 tokens and facet hues only. Facet hues draw
   // counters, blocks, shapes and markers; neutrals draw lines and labels.
   // Words are drawn in the text tokens only, never in a facet hue.
@@ -23,7 +24,7 @@
   var DARK = [C.orangeD, C.greenD, C.yellowD, C.ink];
   var FONT = "Albert Sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
   var TYPES = ["fraction_circle", "fraction_bar", "number_line", "array", "groups", "ten_frame", "shapes",
-    "pattern", "bar_model", "clock", "ruler", "scale", "balance"];
+    "pattern", "bar_model", "clock", "ruler", "scale", "balance", "scene"];
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -404,10 +405,17 @@
     }
   };
 
+  /* ---------- anything else: a picture drawn for the page ---------- */
+  // A scene draws every item at every stage; with no stage nothing is lit, and
+  // stage k lights label k. Its box is the part of the canvas it uses.
+  var sceneLib = {
+    stages: Scene.stages,
+    draw: Scene.picture
+  };
   var LIB = {
     fraction_circle: fractionCircle, fraction_bar: fractionBar, number_line: numberLineLib, array: arrayLib,
     groups: groupsLib, ten_frame: tenFrame, shapes: shapesLib, pattern: patternLib, bar_model: barModel,
-    clock: clock, ruler: ruler, scale: scaleLib, balance: balance
+    clock: clock, ruler: ruler, scale: scaleLib, balance: balance, scene: sceneLib
   };
 
   /* ---------- stars (end of book, drawn by the page only) ---------- */
@@ -426,15 +434,21 @@
     return lib ? lib.stages(spec) : 0;
   }
 
+  // A free-form picture from an older book is no longer drawn: its card stays, empty.
+  function blank() { return { body: "" }; }
+
   function svg(spec, stage) {
-    var made, lib = spec && (spec.type === "stars" ? { draw: stars } : LIB[spec.type]);
+    var made, lib = spec && (spec.type === "stars" ? { draw: stars } : spec.type === "custom" ? { draw: blank } : LIB[spec.type]);
     if (!lib) return "";
-    var st = stage === undefined || stage === null ? stages(spec) : Math.max(0, Math.min(stages(spec), stage));
+    var plain = stage === undefined || stage === null;
+    var st = lib === sceneLib ? (plain ? null : Math.max(0, Math.min(stages(spec), Math.floor(Number(stage)) || 0))) :
+      plain ? stages(spec) : Math.max(0, Math.min(stages(spec), stage));
     made = lib.draw(spec, st);
-    var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet" focusable="false">' +
-      rect(0, 0, 400, 260, C.white, "none", 18, 0);
+    var box = made.box || [0, 0, 400, 260];
+    var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + box.join(" ") + '" preserveAspectRatio="xMidYMid meet" focusable="false">' +
+      rect(box[0], box[1], box[2], box[3], C.white, "none", 18, 0);
     out += made.body;
-    if (spec.label) out += pill(200, 30, String(spec.label), 18);
+    if (spec.label && lib !== sceneLib) out += pill(200, 30, String(spec.label), 18);
     if (made.caption) out += text(200, 250, made.caption, capSize(made.caption));
     return out + "</svg>";
   }
@@ -456,13 +470,14 @@
       case "scale": return "A scale reading " + spec.value + " " + spec.unit;
       case "balance": return "A balance with " + spec.left + " on the left and " + spec.right + " on the right";
       case "stars": return spec.got + " stars out of " + spec.of;
-      case "custom": return "A drawing for this page";
+      case "scene": return Scene.describe(spec);
+      case "custom": return spec.label || "";
       default: return "";
     }
   }
 
   function freeformSrc(spec) {
-    return spec && spec.type === "custom" && spec.svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(spec.svg) : "";
+    return spec && spec.type === "custom" ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(spec)) : "";
   }
 
   var TOKENS = Object.keys(TOKEN_COLOR).concat(Object.keys(SHAPE_TOKEN));

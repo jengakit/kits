@@ -209,11 +209,11 @@
   }
 
   function saveWebPage() {
-    var files = ["style.css", "strings.js", "drawings.js", "pictures.js", "export.js", "reader.js"];
+    var files = ["style.css", "strings.js", "drawings.js", "scene.js", "pictures.js", "export.js", "reader.js"];
     return Promise.all(files.map(function (f) {
       return fetch(f).then(function (r) { if (!r.ok) throw new Error(f); return r.text(); });
     })).then(function (text) {
-      var html = X.buildStandaloneHtml(book, { css: text[0], strings: text[1], drawings: text[2], pictures: text[3], exporter: text[4], reader: text[5] });
+      var html = X.buildStandaloneHtml(book, { css: text[0], strings: text[1], drawings: text[2], scene: text[3], pictures: text[4], exporter: text[5], reader: text[6] });
       var url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
       var a = document.createElement("a");
       a.href = url;

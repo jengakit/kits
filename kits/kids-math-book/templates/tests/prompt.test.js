@@ -59,10 +59,52 @@ test("unknown choices fall back to the defaults and the default prompt is kept",
   assert.ok(prompt.userPrompt("fractions").includes("maths question"));
 });
 
-test("the picture list names every type in the library", () => {
-  const lib = require("../public/pictures.js");
-  for (const type of lib.TYPES) assert.ok(prompt.SYSTEM_PROMPT.includes("- " + type + ": {"), type);
-  for (const word of ["Every step must be correct", "one jump per step on a number_line", "A quiz picture shows the question and never the answer"]) {
-    assert.ok(prompt.SYSTEM_PROMPT.includes(word), word);
+const Scene = require("../public/scene.js");
+const lib = require("../public/pictures.js");
+const scenes = require("../lib/scene");
+
+test("every library type carries a when clause and the principle comes first", () => {
+  const text = prompt.SYSTEM_PROMPT;
+  const at = text.indexOf("Every picture shows the thing the page talks about, drawn, with the words pointing at the parts they name.");
+  assert.ok(at > 0 && at < text.indexOf("- fraction_circle:"));
+  for (const type of lib.TYPES.filter((t) => t !== "scene")) assert.ok(new RegExp("\\n- " + type + ": only when the page is about ").test(text), type);
+  for (const word of ["Every step must be correct", "one jump per step on a number_line", "one label per step on a scene",
+    "A quiz picture shows the question and never the answer", "Never write the subject as a word inside a shape and call it a picture.",
+    "140 to 200 across when it is the subject of the page, and the things around it 60 to 100 across"]) {
+    assert.ok(text.includes(word), word);
   }
+});
+
+test("the scene is described in full, with every shape and colour name and no symbols", () => {
+  const text = prompt.SYSTEM_PROMPT;
+  for (const colour of Object.keys(Scene.COLOURS)) assert.ok(text.includes(colour), colour);
+  for (const shape of Scene.SHAPES) assert.ok(text.includes('"shape":"' + shape + '"'), shape);
+  assert.ok(text.includes('{"arrow":true,'));
+  assert.ok(text.includes("There are no ready-made drawings in this book"));
+  assert.ok(!text.includes('"symbol"'));
+  assert.ok(text.includes('{"text":"one quarter","x":170,"y":100}'));
+});
+
+test("the prompt has no colour codes and no retired picture types", () => {
+  const text = prompt.SYSTEM_PROMPT;
+  assert.ok(!/#[0-9A-Fa-f]{3,8}\b/.test(text));
+  assert.ok(!/labelled|custom/i.test(text));
+  assert.ok(!/svg/i.test(text));
+});
+
+test("the four worked scenes survive the checks unchanged", () => {
+  const lines = prompt.SYSTEM_PROMPT.split("\n").filter((l) => /^- [^:]+: \{"type":"scene"/.test(l));
+  assert.strictEqual(lines.length, 4);
+  for (const line of lines) {
+    const raw = JSON.parse(line.slice(line.indexOf("{")));
+    const clean = scenes.scene(raw, "");
+    assert.ok(clean, line);
+    assert.strictEqual(clean.items.length, raw.items.length, line);
+    assert.deepStrictEqual(clean.labels.map((l) => l.text), raw.labels.map((l) => l.text), line);
+    for (const l of raw.labels) assert.ok(l.x >= 130 && l.x <= 270, line);
+  }
+  const text = lines.join("\n");
+  assert.strictEqual((text.match(/"shape":"line"/g) || []).length >= 3, true, "apples crossed out");
+  assert.ok(text.includes('"fill":"orange"') && text.includes("one quarter"));
+  assert.ok(text.includes('"arrow":true'));
 });

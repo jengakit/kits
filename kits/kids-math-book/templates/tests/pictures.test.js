@@ -20,6 +20,16 @@ const SPECS = {
   ruler: { type: "ruler", length: 7, item: "pencil" },
   scale: { type: "scale", value: 4, unit: "kg", item: "rice" },
   balance: { type: "balance", left: 3, unknown: true, right: 8 },
+  scene: {
+    type: "scene",
+    items: [
+      { shape: "ellipse", x: 200, y: 160, rx: 70, ry: 22, fill: "pale", stroke: "line" },
+      { shape: "circle", x: 170, y: 140, r: 16, fill: "orange" }, { shape: "circle", x: 230, y: 140, r: 16, fill: "orange" },
+      { shape: "line", x1: 214, y1: 124, x2: 246, y2: 156, stroke: "ink" },
+      { arrow: true, x1: 200, y1: 40, x2: 200, y2: 100 },
+    ],
+    labels: [{ text: "plate", x: 200, y: 172 }, { text: "eaten", x: 230, y: 140 }],
+  },
 };
 
 function wellFormed(svg) {
@@ -117,30 +127,41 @@ test("a balance never asks for an impossible number", () => {
   wellFormed(lib.svg(p, lib.stages(p)));
 });
 
-test("a free-form drawing is rebuilt from safe parts", () => {
-  const dirty = '<svg onload="alert(1)" viewBox="0 0 10 10"><script>alert(1)</script>' +
-    '<rect x="10" y="10" width="50" height="40" fill="url(#a)" onclick="x()" stroke="red"/>' +
-    '<image href="http://example.com/a.png"/><a href="javascript:alert(1)"><circle cx="100" cy="100" r="30" fill="#2563c9"/></a>' +
-    '<text x="10" y="200">Hi <b>there</b><script>x</script></text><foreignObject><div>no</div></foreignObject></svg>';
-  const out = pictures.sanitiseSvg(dirty);
-  assert.ok(out);
-  const inner = out.replace(/^<svg[^>]*>/, "");
-  assert.ok(!/script|onload|onclick|url|javascript|http|href|image|foreign|<a|<b|alert/i.test(inner), out);
-  assert.ok(out.includes("<circle") && out.includes("<rect") && out.includes("Hi there"));
-  assert.strictEqual(pictures.sanitiseSvg("<svg><script>1</script></svg>"), null);
-  assert.strictEqual(pictures.sanitiseSvg("x".repeat(9000)), null);
-  assert.strictEqual(pictures.sanitiseSvg(12), null);
-  assert.strictEqual(pictures.sanitiseSvg("<svg>" + '<circle r="1"/>'.repeat(200) + "</svg>"), null);
+test("an old free-form or label picture becomes a scene only when it carries items", () => {
+  const items = [{ shape: "circle", x: 200, y: 130, r: 20 }];
+  for (const type of ["custom", "labelled", "diagram"]) {
+    assert.strictEqual(pictures.picture({ type, items }, "").type, "scene", type);
+  }
+  assert.strictEqual(pictures.picture({ type: "custom", svg: "<svg><circle r='4'/></svg>" }, "Share 6 apples between 2 friends.").type, "groups");
+  assert.strictEqual(pictures.picture({ type: "labelled", subject: "clock", labels: ["hour"] }, "It is half past 3.").type, "clock");
+  assert.strictEqual(pictures.picture({ type: "scene", items: [{ symbol: "apple", x: 1, y: 1 }] }, "Cut the pizza in half.").type, "fraction_circle");
+  assert.ok(!("sanitiseSvg" in pictures));
 });
 
-test("a custom picture is used only when it survives, else the closest picture", () => {
-  const good = '<svg><circle cx="100" cy="100" r="40" fill="orange"/><rect x="10" y="10" width="80" height="30" fill="blue"/></svg>';
-  const ok = pictures.picture({ type: "custom", svg: good }, "A sun.");
-  assert.strictEqual(ok.type, "custom");
-  assert.ok(lib.freeformSrc(ok).startsWith("data:image/svg+xml"));
-  const bad = pictures.picture({ type: "custom", svg: "<script>1</script>" }, "Share 6 apples between 2 friends.");
-  assert.notStrictEqual(bad.type, "custom");
-  assert.strictEqual(pictures.picture({ type: "array", svg: good }, "").type, "array");
+test("a free-form picture from an older book draws an empty card", () => {
+  const old = { type: "custom", svg: "<svg><script>alert(1)</script></svg>", label: "Old" };
+  const svg = lib.svg(old);
+  wellFormed(svg);
+  assert.ok(!/script|circle|path/.test(svg));
+  assert.ok(lib.freeformSrc(old).startsWith("data:image/svg+xml"));
+  assert.ok(!/script/.test(decodeURIComponent(lib.freeformSrc(old))));
+  assert.strictEqual(lib.describe(old), "Old");
+});
+
+test("a scene lights no label on a plain page and label k at stage k", () => {
+  const spec = pictures.picture(SPECS.scene, "");
+  assert.strictEqual(lib.stages(spec), 2);
+  const dark = (svg) => [...svg.matchAll(/fill="#FFFFFF"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.deepStrictEqual(dark(lib.svg(spec)), []);
+  assert.deepStrictEqual(dark(lib.svg(spec, 1)), ["plate"]);
+  assert.deepStrictEqual(dark(lib.svg(spec, 2)), ["eaten"]);
+});
+
+test("words drawn on a scene are escaped", () => {
+  const p = pictures.picture({ type: "scene", items: [{ shape: "text", x: 200, y: 130, text: "a&b<i>" }], labels: [{ text: "x'y", x: 9, y: 9 }, { text: "c\"d", x: 390, y: 9 }], label: "<script>" }, "");
+  const svg = lib.svg(p);
+  assert.ok(!/<script|a&b/.test(svg));
+  wellFormed(svg);
 });
 
 test("a book gives every screen a picture", () => {
@@ -189,6 +210,7 @@ function drawnEverywhere() {
   out.push(lib.svg(pictures.picture({ type: "balance", left: 3, right: 5 }, "")));
   out.push(lib.svg(pictures.picture({ type: "pattern", items: ["circle", "square", "triangle", "star", "black", "yellow"] }, "")));
   out.push(lib.svg({ type: "stars", got: 1, of: 3 }));
+  out.push(lib.svg(pictures.picture({ type: "scene", items: [{ shape: "rect", x: 10, y: 10, w: 60, h: 40, fill: "#FF0000", stroke: "rainbow" }], labels: [{ text: "box", x: 40, y: 30 }] }, ""), 1));
   return out;
 }
 

@@ -4,10 +4,12 @@
 // public/pictures.js. A spec that is close is fixed (numbers clamped, missing
 // numbers read from the page text). A spec that names nothing the library has
 // is replaced by the closest picture for the words on the page. A page is never
-// left without a picture. A free-form drawing is accepted only after it is
-// rebuilt from a short list of drawing shapes and plain attributes.
+// left without a picture. A picture drawn for the page itself (a scene) is
+// checked by lib/scene.js.
 
 const lib = require("../public/pictures.js");
+const Drawings = require("../public/drawings.js");
+const scenes = require("./scene");
 
 const TYPES = lib.TYPES.slice();
 
@@ -23,6 +25,8 @@ const ALIASES = {
   bar_diagram: "bar_model", part_whole: "bar_model", barmodel: "bar_model",
   time: "clock", ruler_measure: "ruler", length: "ruler", weight: "scale", scales: "scale",
   equation: "balance", seesaw: "balance",
+  diagram: "scene", labelled: "scene", labeled: "scene", label: "scene", callouts: "scene", custom: "scene", drawing: "scene",
+  picture: "scene", svg: "scene",
 };
 
 const SHAPE_NAMES = ["triangle", "square", "rectangle", "rhombus", "pentagon", "hexagon", "octagon", "circle"];
@@ -55,10 +59,7 @@ function int(value, min, max, fallback) {
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
-function word(value, max) {
-  if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u001f\u007f<>&"']/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-}
+const word = scenes.str;
 
 function numbersIn(text) {
   return (String(text || "").match(/\d+/g) || []).slice(0, 8).map((n) => Number(n)).filter((n) => Number.isFinite(n));
@@ -71,7 +72,7 @@ function guess(text) {
 
 function typeName(raw) {
   const name = raw && typeof raw.type === "string" ? raw.type.toLowerCase().trim().replace(/[\s-]+/g, "_") : "";
-  if (TYPES.includes(name) || name === "custom") return name;
+  if (TYPES.includes(name)) return name;
   return ALIASES[name] || "";
 }
 
@@ -203,79 +204,16 @@ const BUILD = {
   },
 };
 
-// ---- free-form drawings ----
-
-const DRAW_TAGS = new Set(["g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan"]);
-const DRAW_ATTRS = new Set([
-  "x", "y", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "width", "height", "points", "d", "fill", "stroke",
-  "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "fill-opacity", "transform",
-  "font-size", "font-weight", "text-anchor",
-]);
-const MAX_SVG_IN = 8000;
-const MAX_ELEMENTS = 120;
-const VALUE_OK = /^[A-Za-z0-9 #.,()%+\-]*$/;
-
-function sanitiseSvg(source) {
-  if (typeof source !== "string" || source.length > MAX_SVG_IN) return null;
-  const s = source
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, " ")
-    .replace(/<[?!][^>]*>/g, " ")
-    .replace(/<\s*(script|style|foreignObject|title|desc|metadata)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, " ");
-  const tokens = /<\s*(\/?)\s*([A-Za-z][\w:-]*)((?:"[^"]*"|'[^']*'|[^<>"'])*?)(\/?)\s*>|([^<]+)/g;
-  const stack = [];
-  let out = "";
-  let count = 0;
-  let m;
-  while ((m = tokens.exec(s))) {
-    if (m[5] !== undefined) {
-      const top = stack[stack.length - 1];
-      if (top === "text" || top === "tspan") {
-        const t = m[5].replace(/&[#\w]+;/g, " ").replace(/[<>&"']/g, " ").replace(/\s+/g, " ").slice(0, 60);
-        if (t.trim()) out += t;
-      }
-      continue;
-    }
-    const closing = m[1] === "/";
-    const tag = m[2].toLowerCase();
-    if (!DRAW_TAGS.has(tag)) continue;
-    if (closing) {
-      const at = stack.lastIndexOf(tag);
-      if (at < 0) continue;
-      while (stack.length > at) out += "</" + stack.pop() + ">";
-      continue;
-    }
-    if (++count > MAX_ELEMENTS) return null;
-    let attrs = "";
-    const attrRe = /([A-Za-z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-    let a;
-    while ((a = attrRe.exec(m[3]))) {
-      const name = a[1].toLowerCase();
-      const value = a[2] !== undefined ? a[2] : a[3];
-      if (!DRAW_ATTRS.has(name) || !VALUE_OK.test(value) || /url|javascript|data/i.test(value) || value.length > 400) continue;
-      attrs += " " + name + '="' + value + '"';
-    }
-    if (m[4] === "/") out += "<" + tag + attrs + "/>";
-    else {
-      out += "<" + tag + attrs + ">";
-      stack.push(tag);
-    }
-  }
-  while (stack.length) out += "</" + stack.pop() + ">";
-  if (count < 2 || out.length < 40) return null;
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" font-family="sans-serif">' + out + "</svg>";
-}
-
 // raw: what the model sent for the picture. text: the words on the page, used
-// to fill gaps and to choose a fallback. source: the model's own drawing.
-function picture(raw, text, source) {
+// to fill gaps and to choose a fallback.
+function picture(raw, text) {
   const spec = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const words = String(text || "");
   const nums = numbersIn(words);
   let type = typeName(spec);
-  if (type === "custom") {
-    const clean = sanitiseSvg(source !== undefined ? source : spec.svg);
-    if (clean) return { type: "custom", svg: clean };
+  if (type === "scene") {
+    const drawn = scenes.scene(spec, words, Drawings);
+    if (drawn) return drawn;
     type = "";
   }
   if (!type) type = guess((typeof spec.type === "string" ? spec.type.replace(/_/g, " ") + " " : "") + words);
@@ -290,4 +228,4 @@ function picture(raw, text, source) {
   return label ? { type, label, ...body } : { type, ...body };
 }
 
-module.exports = { picture, sanitiseSvg, guess, periodOf, TYPES };
+module.exports = { picture, guess, periodOf, TYPES };
