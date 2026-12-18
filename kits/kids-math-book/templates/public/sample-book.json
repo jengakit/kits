@@ -1,0 +1,173 @@
+{
+  "question": "What is a fraction?",
+  "language": "en",
+  "ages": "6-8",
+  "level": 2,
+  "madeOn": "2026-12-18",
+  "offTopic": false,
+  "title": "Fractions: Parts of a Whole",
+  "cover": {
+    "type": "fraction_circle",
+    "label": "Parts of a whole",
+    "parts": 4,
+    "shaded": 3
+  },
+  "pages": [
+    {
+      "text": "A fraction is a part of a whole thing. We cut the whole into equal parts. Each part is a fraction.",
+      "newWord": {
+        "word": "fraction",
+        "meaning": "a part of a whole"
+      },
+      "picture": {
+        "type": "fraction_circle",
+        "label": "One part of four",
+        "parts": 4,
+        "shaded": 1
+      }
+    },
+    {
+      "text": "Equal parts are all the same size. A pizza cut into 2 equal parts makes two halves.",
+      "picture": {
+        "type": "fraction_circle",
+        "label": "One half",
+        "parts": 2,
+        "shaded": 1
+      },
+      "example": {
+        "problem": "Is this pizza cut into halves?",
+        "steps": [
+          "Count the parts. There are 2.",
+          "Look at the sizes. Both parts match."
+        ],
+        "answer": "Yes, 2 equal halves"
+      }
+    },
+    {
+      "text": "We write a fraction with two numbers. The bottom number tells how many equal parts. The top number tells how many we take.",
+      "picture": {
+        "type": "fraction_bar",
+        "label": "3 out of 4",
+        "parts": 4,
+        "shaded": 3
+      },
+      "example": {
+        "problem": "Write the coloured part as a fraction.",
+        "steps": [
+          "Count all the parts. There are 4.",
+          "Count the coloured parts. There are 3.",
+          "Write 3 on top and 4 below."
+        ],
+        "answer": "3/4"
+      }
+    },
+    {
+      "text": "Cut a sandwich into 4 equal parts. Each part is one quarter. Four quarters make one whole sandwich.",
+      "picture": {
+        "type": "fraction_circle",
+        "label": "Four quarters",
+        "parts": 4,
+        "shaded": 4
+      }
+    },
+    {
+      "text": "A fraction can be part of a group too. Half of 6 apples is 3 apples.",
+      "picture": {
+        "type": "groups",
+        "label": "6 apples, 2 equal groups",
+        "groups": 2,
+        "each": 3,
+        "mode": "share"
+      },
+      "example": {
+        "problem": "What is half of 6 apples?",
+        "steps": [
+          "Make 2 equal groups.",
+          "Put the apples in one by one.",
+          "Each group has 3 apples."
+        ],
+        "answer": "3 apples"
+      }
+    },
+    {
+      "text": "Some fractions look different but are the same size. 4 eighths cover the same part as one half.",
+      "picture": {
+        "type": "fraction_bar",
+        "label": "4 out of 8",
+        "parts": 8,
+        "shaded": 4
+      }
+    },
+    {
+      "text": "Fractions are all around you. You see them when you share food or fold paper. Half past 3 means half an hour after 3.",
+      "picture": {
+        "type": "clock",
+        "label": "Half past 3",
+        "hour": 3,
+        "minute": 30
+      }
+    }
+  ],
+  "tryThis": {
+    "title": "Fold a quarter",
+    "text": "Take a square of paper. Fold it in half, then in half again. Open it and count the equal parts. Colour one part to show one quarter.",
+    "picture": {
+      "type": "fraction_bar",
+      "label": "One quarter",
+      "parts": 4,
+      "shaded": 1
+    }
+  },
+  "quiz": [
+    {
+      "question": "A cake is cut into 4 equal parts. What is one part called?",
+      "options": [
+        "One half",
+        "One quarter",
+        "One third"
+      ],
+      "answer": 1,
+      "why": "4 equal parts make quarters.",
+      "picture": {
+        "type": "fraction_circle",
+        "parts": 4,
+        "shaded": 1
+      }
+    },
+    {
+      "question": "In 3/4, what does the 4 tell you?",
+      "options": [
+        "The parts we take",
+        "All the equal parts",
+        "How big the cake is"
+      ],
+      "answer": 1,
+      "why": "The bottom number counts all the equal parts.",
+      "picture": {
+        "type": "fraction_bar",
+        "parts": 4,
+        "shaded": 3
+      }
+    },
+    {
+      "question": "What is half of 8?",
+      "options": [
+        "2",
+        "4",
+        "6"
+      ],
+      "answer": 1,
+      "why": "8 shared into 2 equal groups is 4 in each.",
+      "picture": {
+        "type": "number_line",
+        "min": 0,
+        "max": 8,
+        "start": 0,
+        "jumps": [],
+        "marks": [
+          8
+        ]
+      }
+    }
+  ]
+}

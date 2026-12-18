@@ -6,7 +6,11 @@ const book = require("../lib/book");
 require("../lib/relay");
 require("../lib/prompt");
 require("../lib/pictures");
+require("../public/drawings.js");
 require("../public/pictures.js");
+require("../public/strings.js");
+require("../public/export.js");
+require("../public/reader.js");
 require("../server");
 
 assert.strictEqual(typeof book.normalise, "function");

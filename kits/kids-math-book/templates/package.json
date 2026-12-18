@@ -1,8 +1,8 @@
 {
   "name": "kids-math-book",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A picture-book explanation for any math question.",
+  "description": "A picture book for any maths question.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

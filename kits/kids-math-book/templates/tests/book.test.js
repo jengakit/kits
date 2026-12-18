@@ -35,6 +35,12 @@ test("keeps an off-topic redirect", () => {
   assert.strictEqual(out.suggestions.length, 1);
 });
 
+test("an off-topic reply with no redirect gets the maths one", () => {
+  const out = book.normalise({ offTopic: true });
+  assert.match(out.redirect, /maths/);
+  assert.deepStrictEqual(out.suggestions, []);
+});
+
 test("keeps a worked example", () => {
   const data = sample();
   data.pages[1].example = { problem: "Share 6 apples between 2 friends.", steps: ["6 split in 2 groups", "3 in each group"], answer: "3 each" };
