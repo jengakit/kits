@@ -2,9 +2,10 @@
   "schema_version": "7",
   "kit_name": "kids-math-book",
   "kit_family": "stamped",
-  "version": "1.0.0",
-  "display_name": "Math Book",
-  "description": "Ask any math question and get a short picture book that answers it. Each book has simple pages, worked examples to tap through, a try-it idea and a three-question quiz that checks the answers.",
+  "version": "2.0.0",
+  "display_name": "Maths Book",
+  "description": "A picture book for any maths question, in eight languages, with worked examples, a quiz and read-aloud.",
+  "summary": "A picture book for any maths question.",
   "category": "kids",
   "author": "jengakit",
   "kit_min_jengakit_version": "0.10.0",
@@ -25,9 +26,9 @@
     { "kind": "ai" }
   ],
   "ui": {
-    "pill_label": "Math Book",
-    "hint": "e.g. how do fractions work",
-    "description": "A short picture book for any math question, with worked examples and a quiz."
+    "pill_label": "Maths Book",
+    "hint": "e.g. what is a fraction",
+    "description": "A picture book for any maths question."
   },
   "sample_prompts": [
     "A math book for a classroom of 8 year olds",

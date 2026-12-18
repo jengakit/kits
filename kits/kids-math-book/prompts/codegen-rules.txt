@@ -1,19 +1,38 @@
 This kit ships a complete app in templates/. Generate no files.
 
-The app asks a text service for each book. The wording the service receives
-lives in templates/lib/prompt.js and is the one place to change what a book
-contains.
+The app asks the platform's text service for each book. The wording the
+service receives is built in templates/lib/prompt.js from three choices made
+on the cover, and that file is the one place to change what a book contains.
+
+The request is { topic, language, ages, level }:
+- language: en, fr, es, pt, sw, yo, ha or ar. Every word a reader sees is
+  written in that language. Picture type keys and library words stay English.
+- ages: 4-6, 6-8 or 9-11.
+- level: 1, 2 or 3. Inside the age band it sets sentences per page, words per
+  sentence and page, how many pages carry a worked example, the largest
+  number used and the quiz shape. The limits are the LEVELS table in
+  templates/lib/prompt.js.
+Anything off those lists is refused with a 400.
 
 A book is:
-- a title
-- 6 to 8 pages of two or three short sentences, for ages 6 to 10
-- worked examples on at least 3 pages: a small problem, 2 to 4 steps, the answer
+- a title and a cover picture
+- 6 to 8 pages, each with text, a picture and, where a page first uses a word
+  the reader may not know, a newWord: { word, meaning }
+- worked examples on the number of pages the level asks for: a small
+  problem, 2 to 4 steps the picture follows, the answer
 - one "try this at home" page with a safe activity
-- a three-question quiz, three options each, checked in the page
+- a three-question quiz, three options each
+- the question, language, ages, level and date it was made, added by the
+  server so the imprint page is drawn from the book
 
-Subject: math only. Counting, shapes, fractions, patterns, measuring and simple
-ideas about algebra. A question outside math gets a kind redirect and three math
-questions to choose from.
+Pictures come from the closed list in templates/public/pictures.js: fraction
+circles and bars, number lines, arrays, groups, ten frames, shapes, patterns,
+bar models, clocks, rulers, scales and balances.
 
-Content for children: encouraging, correct step by step, small whole numbers,
-no activity that needs heat or sharp tools.
+Subject: maths only. Counting, adding and taking away, times and sharing,
+shapes, fractions, patterns, measuring, time and simple ideas about algebra.
+A question outside maths gets a kind redirect and three maths questions to
+choose from.
+
+Content for children: encouraging, correct step by step, numbers inside the
+level's limit, no activity that needs heat or sharp tools.

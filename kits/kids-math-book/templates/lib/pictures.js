@@ -7,10 +7,9 @@
 // left without a picture. A free-form drawing is accepted only after it is
 // rebuilt from a short list of drawing shapes and plain attributes.
 
-const TYPES = [
-  "fraction_circle", "fraction_bar", "number_line", "array", "groups", "ten_frame", "shapes",
-  "pattern", "bar_model", "clock", "ruler", "scale", "balance",
-];
+const lib = require("../public/pictures.js");
+
+const TYPES = lib.TYPES.slice();
 
 const ALIASES = {
   fraction: "fraction_circle", circle_fraction: "fraction_circle", pie: "fraction_circle", fractions: "fraction_circle",
@@ -28,7 +27,10 @@ const ALIASES = {
 
 const SHAPE_NAMES = ["triangle", "square", "rectangle", "rhombus", "pentagon", "hexagon", "octagon", "circle"];
 const SHAPE_ALIASES = { diamond: "rhombus", oval: "circle", round: "circle", box: "square", rect: "rectangle", cube: "square" };
-const TOKENS = ["red", "blue", "green", "yellow", "purple", "orange", "circle", "square", "triangle", "star"];
+// Pattern items the library draws, read from public/pictures.js. Its colours
+// are the four facet hues; any other colour word is drawn as the nearest one.
+const TOKENS = lib.TOKENS.slice();
+const TOKEN_ALIASES = { red: "orange", brown: "orange", pink: "orange", blue: "black", purple: "black", grey: "black", gray: "black", gold: "yellow", lime: "green" };
 
 // Words on the page that point at a picture, checked in this order.
 const GUESS = [
@@ -149,16 +151,20 @@ const BUILD = {
     return { shapes: names.slice(0, 4) };
   },
   pattern(raw) {
-    let items = (Array.isArray(raw.items) ? raw.items : []).map((t) => (typeof t === "string" ? t.toLowerCase().trim() : ""))
+    const token = (t) => {
+      const n = typeof t === "string" ? t.toLowerCase().trim() : "";
+      return TOKEN_ALIASES[n] || n;
+    };
+    let items = (Array.isArray(raw.items) ? raw.items : []).map(token)
       .filter((t) => t === "?" || TOKENS.includes(t)).slice(0, 10);
     items = items.filter((t, i) => t !== "?" || i === items.length - 1);
-    if (items.length < 3) items = ["red", "blue", "red", "blue", "red", "?"];
+    if (items.length < 3) items = ["orange", "green", "orange", "green", "orange", "?"];
     const open = items[items.length - 1] === "?";
     const base = open ? items.slice(0, -1) : items;
     const period = periodOf(base);
     let answer = "";
     if (open) {
-      const asked = typeof raw.answer === "string" ? raw.answer.toLowerCase().trim() : "";
+      const asked = token(raw.answer);
       answer = period ? base[base.length % period] : TOKENS.includes(asked) ? asked : "";
       if (!answer) items.pop();
     }
@@ -211,7 +217,7 @@ const VALUE_OK = /^[A-Za-z0-9 #.,()%+\-]*$/;
 
 function sanitiseSvg(source) {
   if (typeof source !== "string" || source.length > MAX_SVG_IN) return null;
-  let s = source
+  const s = source
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, " ")
     .replace(/<[?!][^>]*>/g, " ")
@@ -263,7 +269,7 @@ function sanitiseSvg(source) {
 // raw: what the model sent for the picture. text: the words on the page, used
 // to fill gaps and to choose a fallback. source: the model's own drawing.
 function picture(raw, text, source) {
-  const spec = raw && typeof raw === "object" ? raw : {};
+  const spec = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const words = String(text || "");
   const nums = numbersIn(words);
   let type = typeName(spec);
@@ -272,7 +278,7 @@ function picture(raw, text, source) {
     if (clean) return { type: "custom", svg: clean };
     type = "";
   }
-  if (!type) type = guess((typeof spec.type === "string" ? spec.type + " " : "") + words);
+  if (!type) type = guess((typeof spec.type === "string" ? spec.type.replace(/_/g, " ") + " " : "") + words);
   const label = word(spec.label, 40);
   let body;
   try {

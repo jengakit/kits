@@ -14,8 +14,8 @@ const SPECS = {
   groups: { type: "groups", groups: 3, each: 4, mode: "share" },
   ten_frame: { type: "ten_frame", op: "add", a: 6, b: 3 },
   shapes: { type: "shapes", shapes: ["triangle", "square", "hexagon", "circle"] },
-  pattern: { type: "pattern", items: ["red", "blue", "red", "blue", "?"] },
-  bar_model: { type: "bar_model", parts: [{ label: "red", value: 5 }, { label: "blue", value: 3 }], unknown: "total" },
+  pattern: { type: "pattern", items: ["orange", "green", "orange", "green", "?"], label: "What comes next" },
+  bar_model: { type: "bar_model", parts: [{ label: "apples", value: 5 }, { label: "pears", value: 3 }], unknown: "total" },
   clock: { type: "clock", hour: 3, minute: 30 },
   ruler: { type: "ruler", length: 7, item: "pencil" },
   scale: { type: "scale", value: 4, unit: "kg", item: "rice" },
@@ -103,10 +103,10 @@ test("number line jumps stay on a line that fits the page", () => {
 });
 
 test("a pattern question works out its own answer", () => {
-  const p = pictures.picture({ type: "pattern", items: ["red", "red", "blue", "red", "red", "blue", "red", "red", "?"], answer: "green" }, "");
-  assert.strictEqual(p.answer, "blue");
+  const p = pictures.picture({ type: "pattern", items: ["green", "green", "yellow", "green", "green", "yellow", "green", "green", "?"], answer: "orange" }, "");
+  assert.strictEqual(p.answer, "yellow");
   assert.strictEqual(p.period, 3);
-  const bad = pictures.picture({ type: "pattern", items: ["red", "kite", "?"] }, "");
+  const bad = pictures.picture({ type: "pattern", items: ["orange", "kite", "?"] }, "");
   assert.ok(bad.items.length >= 3);
   assert.ok(bad.items.every((t) => t === "?" || lib.svg({ type: "pattern", items: [t, t, t], period: 0, answer: "" }).includes("<circle")));
 });
@@ -161,4 +161,49 @@ test("a book gives every screen a picture", () => {
 
 test("the end screen draws stars", () => {
   wellFormed(lib.svg({ type: "stars", got: 2, of: 3 }));
+});
+
+test("colour words outside the facet hues are drawn as the nearest one", () => {
+  const p = pictures.picture({ type: "pattern", items: ["red", "blue", "red", "blue", "?"] }, "");
+  assert.deepStrictEqual(p.items, ["orange", "black", "orange", "black", "?"]);
+  assert.strictEqual(p.answer, "orange");
+  assert.ok(p.items.every((t) => t === "?" || lib.TOKENS.includes(t)));
+});
+
+// The jenga v3 tokens and facet hues: the only colours a picture may use.
+const ALLOWED = new Set([
+  "#F6F5F2", "#FFFFFF", "#ECEAE5", "#DDDBD5", "#BDBAB2", "#171717", "#4D4C48", "#72716B",
+  "#F1F1EF", "#E0E0DC", "#9A9994", "#4B4A46", "#353430", "#232220",
+  "#E8963A", "#F2B673", "#B46F22", "#3E8A2E", "#6FAF60", "#2C6520",
+  "#111111", "#3A3935", "#050505", "#F7F04A", "#FBF68E", "#C9C229",
+]);
+const TEXT_COLOURS = new Set(["#171717", "#4D4C48", "#72716B", "#FFFFFF"]);
+
+function drawnEverywhere() {
+  const out = [];
+  for (const type of lib.TYPES) {
+    const spec = pictures.picture(SPECS[type], "");
+    for (let st = 0; st <= lib.stages(spec); st++) out.push(lib.svg(spec, st));
+  }
+  out.push(lib.svg(pictures.picture({ type: "ten_frame", op: "take", a: 9, b: 4 }, "")));
+  out.push(lib.svg(pictures.picture({ type: "balance", left: 3, right: 5 }, "")));
+  out.push(lib.svg(pictures.picture({ type: "pattern", items: ["circle", "square", "triangle", "star", "black", "yellow"] }, "")));
+  out.push(lib.svg({ type: "stars", got: 1, of: 3 }));
+  return out;
+}
+
+test("every colour drawn is a jenga token or facet hue", () => {
+  for (const svg of drawnEverywhere()) {
+    for (const hex of svg.match(/#[0-9A-Fa-f]{3,8}\b/g) || []) assert.ok(ALLOWED.has(hex), hex);
+    assert.ok(!/rgb\(|hsl\(/.test(svg));
+  }
+});
+
+test("words are drawn in the text tokens, labels on pills", () => {
+  for (const svg of drawnEverywhere()) {
+    for (const m of svg.matchAll(/<text [^>]*fill="([^"]+)"/g)) assert.ok(TEXT_COLOURS.has(m[1]), m[1]);
+    assert.ok(!/font-family="(?!Albert Sans)/.test(svg));
+  }
+  const svg = lib.svg(pictures.picture({ type: "clock", hour: 4, minute: 0, label: "Snack time" }, ""));
+  assert.match(svg, /<rect [^>]*fill="#ECEAE5"[^>]*\/><text [^>]*fill="#171717"[^>]*>Snack time<\/text>/);
 });

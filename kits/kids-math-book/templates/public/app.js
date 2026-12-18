@@ -1,255 +1,270 @@
 "use strict";
 
+// The ask screen, the wait, the save sheet and the hand-off to the reader.
+// ?demo=1 opens public/sample-book.json without the text service (add &at=N
+// to open on screen N).
+
 (function () {
-  var EXAMPLES = ["what is a fraction", "how do I count by fives", "why is a circle round", "what is a pattern"];
   var $ = function (id) { return document.getElementById(id); };
-  var askScreen = $("ask"), waitScreen = $("wait"), bookScreen = $("book");
-  var screens = [], at = 0, score = 0, answered = {}, revealed = {};
-  var speechOk = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  var S = window.Strings, X = window.Export;
+  var NS = "http://www.w3.org/2000/svg";
+  var AGES = ["4-6", "6-8", "9-11"], LEVELS = [1, 2, 3];
+  var params = new URLSearchParams(location.search);
+  var reader = null, book = null, format = "web";
+
+  function read(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+  function write(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* not kept */ } }
+
+  var choice = {
+    language: S.TABLE[read("kb.lang")] ? read("kb.lang") : "en",
+    ages: AGES.indexOf(read("kb.ages")) >= 0 ? read("kb.ages") : "6-8",
+    level: LEVELS.indexOf(Number(read("kb.level"))) >= 0 ? Number(read("kb.level")) : 2
+  };
+
+  function svgPath(d, w) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", w || 20);
+    svg.setAttribute("height", w || 20);
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "icon chev");
+    var p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("class", "line");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function svgNode(markup) {
+    return document.importNode(new DOMParser().parseFromString(markup, "image/svg+xml").documentElement, true);
+  }
+
+  function button(cls, label, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
 
   function show(which) {
-    [askScreen, waitScreen, bookScreen].forEach(function (s) { s.hidden = s !== which; });
-  }
-
-  function note(text, ok) {
-    var el = $("ask-note");
-    el.textContent = text || "";
-    el.className = ok ? "note ok" : "note";
-  }
-
-  function stopSpeaking() {
-    if (speechOk) window.speechSynthesis.cancel();
-  }
-
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function buildScreens(book) {
-    var list = [{ kind: "cover", title: book.title, picture: book.cover }];
-    book.pages.forEach(function (p, i) {
-      list.push({ kind: "page", text: p.text, picture: p.picture, example: p.example || null, n: i + 1, of: book.pages.length });
-    });
-    list.push({ kind: "try", title: book.tryThis.title, text: book.tryThis.text, picture: book.tryThis.picture });
-    book.quiz.forEach(function (q, i) {
-      list.push({ kind: "quiz", q: q, picture: q.picture, index: i, of: book.quiz.length });
-    });
-    list.push({ kind: "end", total: book.quiz.length });
-    return list;
-  }
-
-  function spokenText(s) {
-    if (s.kind === "cover") return s.title;
-    if (s.kind === "page") return s.example ? s.text + " " + s.example.problem : s.text;
-    if (s.kind === "try") return "Try this at home. " + s.title + ". " + s.text;
-    if (s.kind === "quiz") return s.q.question + " " + s.q.options.join(". ");
-    return "";
-  }
-
-  // The picture on a worked-example page follows the steps the child has opened.
-  function stageOf(s) {
-    var full = Pictures.stages(s.picture);
-    if (!s.example) return full;
-    var t = revealed[s.n] || 0;
-    return Math.round(t * full / (s.example.steps.length + 1));
-  }
-
-  function figure(spec, stage) {
-    var box = el("div", "figure");
-    try {
-      if (spec && spec.type === "custom") {
-        var img = document.createElement("img");
-        img.src = Pictures.freeformSrc(spec);
-        img.alt = Pictures.describe(spec);
-        box.appendChild(img);
-      } else {
-        box.innerHTML = Pictures.svg(spec, stage);
-        box.setAttribute("role", "img");
-        box.setAttribute("aria-label", Pictures.describe(spec));
-      }
-    } catch (_) {
-      box.textContent = "";
-    }
-    return box;
-  }
-
-  function render(inPlace) {
-    var s = screens[at], page = $("page");
-    if (!inPlace) stopSpeaking();
-    page.textContent = "";
-    if (s.kind === "cover") {
-      page.appendChild(figure(s.picture));
-      page.appendChild(el("p", "kicker", "A math book"));
-      page.appendChild(el("h2", "", s.title));
-    } else if (s.kind === "page") {
-      page.appendChild(figure(s.picture, stageOf(s)));
-      page.appendChild(el("p", "", s.text));
-      if (s.example) renderExample(page, s);
-    } else if (s.kind === "try") {
-      page.appendChild(figure(s.picture));
-      page.appendChild(el("p", "kicker", "Try this at home"));
-      page.appendChild(el("h2", "", s.title));
-      page.appendChild(el("p", "", s.text));
-    } else if (s.kind === "quiz") {
-      renderQuiz(page, s);
-    } else {
-      page.appendChild(figure({ type: "stars", got: score, of: s.total }));
-      page.appendChild(el("p", "kicker", "Quiz done"));
-      page.appendChild(el("h2", "", "You got " + score + " of " + s.total + "."));
-      var again = el("button", "primary", "Ask another question");
-      again.type = "button";
-      again.addEventListener("click", home);
-      page.appendChild(again);
-    }
-    $("back").disabled = at === 0;
-    $("next").disabled = at === screens.length - 1;
-    $("next").textContent = s.kind === "cover" ? "Start" : "Next";
-    $("count").textContent = (at + 1) + " of " + screens.length;
-    $("speak").hidden = !speechOk || s.kind === "end";
-    if (inPlace) {
-      var nextStep = page.querySelector(".example .secondary");
-      if (nextStep) nextStep.focus({ preventScroll: true });
-      return;
-    }
-    page.focus({ preventScroll: true });
+    ["cover", "wait", "reader"].forEach(function (id) { $(id).hidden = id !== which; });
     window.scrollTo(0, 0);
   }
 
-  function renderExample(page, s) {
-    var ex = s.example, shown = revealed[s.n] || 0;
-    var box = el("div", "example");
-    box.appendChild(el("p", "kicker", "Worked example"));
-    box.appendChild(el("p", "problem", ex.problem));
-    var list = el("ol", "steps");
-    for (var i = 0; i < shown && i < ex.steps.length; i++) list.appendChild(el("li", "", ex.steps[i]));
-    box.appendChild(list);
-    if (shown > ex.steps.length) box.appendChild(el("p", "answer", "Answer: " + ex.answer));
-    if (shown <= ex.steps.length) {
-      var b = el("button", "secondary", shown === 0 ? "Show step 1" : shown < ex.steps.length ? "Show step " + (shown + 1) : "Show answer");
-      b.type = "button";
-      b.addEventListener("click", function () { revealed[s.n] = shown + 1; render(true); });
-      box.appendChild(b);
-    }
-    page.appendChild(box);
+  function note(text) { $("note").textContent = text || ""; }
+
+  function words() { return S.table(choice.language); }
+
+  function fillStrings(scope, t) {
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-s]"), function (node) {
+      if (typeof t[node.getAttribute("data-s")] === "string") node.textContent = t[node.getAttribute("data-s")];
+    });
   }
 
-  function renderQuiz(page, s) {
-    page.appendChild(figure(s.picture));
-    page.appendChild(el("p", "kicker", "Question " + (s.index + 1) + " of " + s.of));
-    page.appendChild(el("h2", "", s.q.question));
-    var box = el("div", "options");
-    var why = el("p", "why");
-    var done = answered[s.index];
-    s.q.options.forEach(function (text, i) {
-      var b = el("button", "option", text);
-      b.type = "button";
-      b.addEventListener("click", function () { pick(s, i, box, why); });
+  /* ---------- cover ---------- */
+  function segment(box, values, current, label, onPick) {
+    box.textContent = "";
+    values.forEach(function (v) {
+      var b = button("seg-btn", label(v), function () { onPick(v); });
+      b.setAttribute("aria-pressed", v === current ? "true" : "false");
       box.appendChild(b);
     });
-    page.appendChild(box);
-    page.appendChild(why);
-    if (done !== undefined) mark(s, done, box, why);
   }
 
-  function mark(s, chosen, box, why) {
-    Array.prototype.forEach.call(box.children, function (b, i) {
-      b.disabled = true;
-      if (i === s.q.answer) b.classList.add("right");
-      else if (i === chosen) b.classList.add("wrong");
+  function examples(list) {
+    var box = $("examples");
+    box.textContent = "";
+    list.forEach(function (q) {
+      box.appendChild(button("chip ex", q, function () { $("topic").value = q; ask(q); }));
     });
-    why.textContent = (chosen === s.q.answer ? "Yes! " : "Not quite. ") + s.q.why;
   }
 
-  function pick(s, i, box, why) {
-    if (answered[s.index] !== undefined) return;
-    answered[s.index] = i;
-    if (i === s.q.answer) score += 1;
-    mark(s, i, box, why);
+  function drawCover() {
+    var t = words(), lang = S.lang(choice.language);
+    document.documentElement.lang = lang.code;
+    $("cover-main").setAttribute("dir", lang.dir || "ltr");
+    fillStrings($("cover"), t);
+    fillStrings($("wait"), t);
+    $("topic").placeholder = t.placeholder;
+    $("band").textContent = S.fill(t.agesBand, { a: t.ageRange[choice.ages] });
+    examples(t.examples.slice(0, 3));
+    segment($("ages"), AGES, choice.ages, function (a) { return t.ageRange[a]; }, function (a) { choice.ages = a; write("kb.ages", a); drawCover(); });
+    segment($("level"), LEVELS, choice.level, String, function (n) { choice.level = n; write("kb.level", String(n)); drawCover(); });
+    var langs = $("langs");
+    langs.textContent = "";
+    S.LANGS.forEach(function (l) {
+      var b = button("chip lang", l.name, function () { choice.language = l.code; write("kb.lang", l.code); note(""); drawCover(); });
+      b.lang = l.code;
+      b.setAttribute("aria-pressed", l.code === choice.language ? "true" : "false");
+      langs.appendChild(b);
+    });
   }
 
-  function speak() {
-    if (!speechOk) return;
-    var synth = window.speechSynthesis;
-    if (synth.speaking) { synth.cancel(); return; }
-    var u = new SpeechSynthesisUtterance(spokenText(screens[at]));
-    u.rate = 0.9;
-    u.lang = "en-US";
-    synth.speak(u);
-  }
-
-  function go(step) {
-    var to = at + step;
-    if (to < 0 || to >= screens.length) return;
-    at = to;
-    render();
+  // The cubes settle each time the cover shows.
+  function settleMark() {
+    var box = $("cover-mark");
+    box.textContent = "";
+    box.appendChild(svgNode(X.markSvg(340, "settle")));
   }
 
   function home() {
-    stopSpeaking();
-    show(askScreen);
-    $("topic").focus();
+    if (reader) { reader.destroy(); reader = null; }
+    $("print").textContent = "";
+    show("cover");
+    settleMark();
+    $("topic").focus({ preventScroll: true });
+  }
+
+  /* ---------- making a book ---------- */
+  function errorText(body, status) {
+    var e = words().err;
+    if (body && body.code === "busy") return e.too_many;
+    if (body && e[body.code]) return e[body.code];
+    if (status === 429) return e.too_many;
+    if (status === 503) return e.unavailable;
+    return (body && body.error) || e.error;
   }
 
   function ask(topic) {
+    var e = words().err;
+    topic = String(topic || "").trim();
+    if (topic.length < 3) { note(e.type_first); return; }
+    if (topic.length > 120) { note(e.too_long); return; }
     note("");
-    show(waitScreen);
+    show("wait");
     fetch("/api/book", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic: topic })
+      body: JSON.stringify({ topic: topic, language: choice.language, ages: choice.ages, level: choice.level })
     }).then(function (r) {
-      return r.json().then(function (body) { return { ok: r.ok, body: body }; });
+      var type = r.headers.get("content-type") || "";
+      if (type.indexOf("application/json") < 0) throw new Error(e.timeout);
+      return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
     }).then(function (r) {
-      if (!r.ok) throw new Error((r.body && r.body.error) || "Try again.");
+      if (!r.ok) throw new Error(errorText(r.body, r.status));
       if (r.body.offTopic) {
-        show(askScreen);
+        show("cover");
         note(r.body.redirect);
-        suggest(r.body.suggestions || []);
+        if (r.body.suggestions && r.body.suggestions.length) examples(r.body.suggestions);
         return;
       }
-      screens = buildScreens(r.body);
-      at = 0; score = 0; answered = {}; revealed = {};
-      show(bookScreen);
-      render();
+      open(r.body, 0);
     }).catch(function (err) {
-      show(askScreen);
-      note(err && err.message ? err.message : "Try again.");
+      show("cover");
+      note(err && err.message ? err.message : e.error);
     });
   }
 
-  function suggest(list) {
-    var box = $("chips");
-    box.textContent = "";
-    (list.length ? list : EXAMPLES).forEach(function (t) {
-      var b = el("button", "chip", t);
-      b.type = "button";
-      b.addEventListener("click", function () { $("topic").value = t; ask(t); });
-      box.appendChild(b);
+  function open(b, start) {
+    book = b;
+    show("reader");
+    reader = window.Reader.mount($("reader"), book, { onNew: home, onSave: openSheet, start: start });
+    // The printable copy sits beside the reader, built from the same escaped markup the saved page uses.
+    var doc = new DOMParser().parseFromString("<div>" + X.printMarkup(book) + "</div>", "text/html");
+    var print = $("print");
+    print.textContent = "";
+    print.setAttribute("dir", S.lang(book.language).dir || "ltr");
+    print.setAttribute("lang", book.language);
+    Array.prototype.slice.call(doc.body.firstChild.childNodes).forEach(function (n) { print.appendChild(document.importNode(n, true)); });
+  }
+
+  /* ---------- save ---------- */
+  var lastFocus = null;
+
+  function pickFormat(f) {
+    format = f;
+    $("fmt-web").setAttribute("aria-pressed", f === "web" ? "true" : "false");
+    $("fmt-pdf").setAttribute("aria-pressed", f === "pdf" ? "true" : "false");
+  }
+
+  function openSheet() {
+    if (!book) return;
+    var t = S.table(book.language), lang = S.lang(book.language);
+    var sheet = $("sheet");
+    fillStrings(sheet, t);
+    sheet.setAttribute("dir", lang.dir || "ltr");
+    sheet.setAttribute("lang", lang.code);
+    $("sheet-close").setAttribute("aria-label", t.close);
+    $("fmt-file").textContent = X.slug(book.question) + ".html";
+    $("sheet-meta").textContent = lang.name + " · " + S.fill(t.levelN, { n: book.level });
+    pickFormat("web");
+    lastFocus = document.activeElement;
+    sheet.hidden = false;
+    $("fmt-web").focus();
+  }
+
+  function closeSheet() {
+    $("sheet").hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function toast(text) {
+    var box = $("toast");
+    box.textContent = text;
+    box.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { box.hidden = true; }, 2400);
+  }
+
+  function saveWebPage() {
+    var files = ["style.css", "strings.js", "drawings.js", "pictures.js", "export.js", "reader.js"];
+    return Promise.all(files.map(function (f) {
+      return fetch(f).then(function (r) { if (!r.ok) throw new Error(f); return r.text(); });
+    })).then(function (text) {
+      var html = X.buildStandaloneHtml(book, { css: text[0], strings: text[1], drawings: text[2], pictures: text[3], exporter: text[4], reader: text[5] });
+      var url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = X.slug(book.question) + ".html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     });
   }
 
+  function save() {
+    var t = S.table(book.language);
+    if (format === "pdf") {
+      closeSheet();
+      setTimeout(function () { window.print(); }, 50);
+      return;
+    }
+    saveWebPage().then(function () { closeSheet(); toast(t.saved); }).catch(function () { toast(t.err.error); });
+  }
+
+  /* ---------- wiring ---------- */
   $("ask-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var topic = $("topic").value.trim();
-    if (topic.length < 3) { note("Type a question first."); return; }
-    ask(topic);
+    ask($("topic").value);
   });
-  $("back").addEventListener("click", function () { go(-1); });
-  $("next").addEventListener("click", function () { go(1); });
-  $("speak").addEventListener("click", speak);
-  $("home").addEventListener("click", home);
+  $("open").appendChild(svgPath("M9 5l7 7-7 7"));
+  $("sheet-close").appendChild(svgPath("M6 6l12 12M18 6L6 18", 16));
+  $("sheet-close").addEventListener("click", closeSheet);
+  $("sheet-scrim").addEventListener("click", closeSheet);
+  $("fmt-web").addEventListener("click", function () { pickFormat("web"); });
+  $("fmt-pdf").addEventListener("click", function () { pickFormat("pdf"); });
+  $("sheet-save").addEventListener("click", save);
   document.addEventListener("keydown", function (e) {
-    if (bookScreen.hidden) return;
-    if (e.key === "ArrowRight") go(1);
-    if (e.key === "ArrowLeft") go(-1);
+    if (e.key === "Escape" && !$("sheet").hidden) closeSheet();
   });
-  window.addEventListener("pagehide", stopSpeaking);
 
-  suggest([]);
-  fetch("/api/state").then(function (r) { return r.json(); }).then(function (s) {
-    if (!s.available) note("Books are not available right now.");
-  }).catch(function () {});
+  var brand = $("cover-brand");
+  brand.insertBefore(svgNode(X.wordmarkSvg(124)), brand.firstChild);
+  $("wait-mark").appendChild(svgNode(X.markSvg(120, "pulse")));
+  drawCover();
+
+  if (params.get("demo") === "1") {
+    fetch("sample-book.json").then(function (r) { return r.json(); }).then(function (b) {
+      open(b, Number(params.get("at")) || 0);
+      if (params.get("sheet") === "1") openSheet();
+    });
+  } else {
+    home();
+    fetch("/api/state").then(function (r) { return r.json(); }).then(function (s) {
+      if (!s.available) note(words().err.unavailable);
+    }).catch(function () {});
+  }
 })();

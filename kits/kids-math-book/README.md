@@ -1,62 +1,45 @@
-# Math Book
+# Maths Book
 
-A child types a math question and gets a short picture book that answers it. Every page, the cover,
-the home activity and each quiz question carries a picture that shows the idea.
+Ask a maths question and get a short picture book that answers it.
 
-Version 1.0.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts
-and nothing stored: a book lives in the page until it is closed.
+Version 2.0.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts and nothing stored.
 
-## What a book has
+## The cover
 
-- A title and a cover picture.
-- 6 to 8 pages of two or three short sentences, for ages 6 to 10, each with a picture.
-- Worked examples on at least three pages. Tap to show each step, then the answer. The picture follows
-  the taps: jumps appear one at a time and pieces fill in.
-- One "try this at home" page with a safe activity.
-- A three-question quiz. Each answer is checked in the page.
+- A question, with example questions to pick from.
+- Ages: 4 to 6, 6 to 8 (default) or 9 to 11.
+- Level: 1, 2 (default) or 3. The level sets how much text a page carries, how many pages work an example step
+  by step, how large the numbers get and how hard the quiz is.
+- Read in: English, Français, Español, Português, Kiswahili, Yorùbá, Hausa or العربية. Arabic books read right to left.
 
-Pages show one at a time in large type, with Back and Next. "Read it to me" speaks
-the current page with the browser's own voice. Where the browser has none, the
-button is hidden.
+The choices are remembered in the browser.
 
-## Pictures
+## The book
 
-The app draws every picture itself as SVG from a small spec of numbers, so a picture is always correct and
-always present (`public/pictures.js`). The library has 13 types: `fraction_circle`, `fraction_bar`,
-`number_line` (marks and jumps), `array` and `groups` (multiplication and division), `ten_frame` (adding and
-taking away with counters), `shapes` (sides and corners labelled), `pattern`, `bar_model` (word problems),
-`clock`, `ruler`, `scale` and `balance` (a missing number in an equation).
+Imprint page, title page, 6 to 8 pages with a picture each, a try-at-home page, a three-question quiz and a back cover.
+A worked example shows one step at a time and the picture follows the steps: jumps appear one by one, rows and
+groups fill in, parts are coloured. Pages can be read aloud with the browser's own voice for the book's language:
+the sentence being read is highlighted, a tapped word is read on its own, and the speed is Slow, Normal or Fast.
+Where the browser has no voice for the language, the read controls are hidden.
 
-The model returns one spec per page. `lib/pictures.js` checks it against the library: numbers are clamped,
-gaps are filled from the page's own words, and a spec that names nothing the library has is replaced by the
-closest picture for what the page talks about. No page is ever left without one.
+Pictures are drawn as SVG from a closed library in `public/pictures.js`: `fraction_circle`, `fraction_bar`,
+`number_line`, `array`, `groups`, `ten_frame`, `shapes`, `pattern`, `bar_model`, `clock`, `ruler`, `scale` and
+`balance`. `lib/pictures.js` checks each one: numbers are clamped, gaps are filled from the page's own words, and a
+picture the library cannot draw is replaced by the closest one. A free-form drawing is rebuilt from plain shapes.
 
-Where no type fits, the model may return `{"type": "custom", "svg": "..."}`. The drawing is rebuilt from
-`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path`, `text` and `g` with plain attributes
-(under 8000 characters, 120 elements). Scripts, links, images, styles and external references are dropped,
-and the page shows it as an image.
+## Saving
 
-## Subject
+- Web page: one self-contained `.html` file that opens offline, with the quiz and read-aloud working.
+- PDF: the browser's print, one page per screen, the quiz as a worksheet and the answers on the last page.
 
-Math only: counting, shapes, fractions, patterns, measuring and simple ideas about
-algebra. A question about anything else gets a kind answer and three math
-questions to pick from.
+## Running
 
-## How it works
-
-`POST /api/book` takes `{ "topic": "..." }`. The server sends one prompt to the
-text service at `JENGAKIT_LLM_URL` with the bearer token in `JENGAKIT_LLM_TOKEN`,
-checks the reply against the book shape in `lib/book.js` and the picture library in `lib/pictures.js`, and returns it. A reply
-that does not fit is refused, so the page only ever draws a complete book. The
-wording sent is in `lib/prompt.js`.
-
-Questions are limited to 120 characters and each visitor to 6 books a minute
-(`BOOK_PER_MINUTE`). `GET /healthz` returns `{ "ok": true }`.
-
-## Tests
+`POST /api/book` takes `{ "topic", "language", "ages", "level" }`. The text service is `JENGAKIT_LLM_URL` with the
+bearer token `JENGAKIT_LLM_TOKEN`. Questions are up to 120 characters; each visitor gets 6 books a minute
+(`BOOK_PER_MINUTE`). `GET /healthz` returns `{ "ok": true }`. Open `/?demo=1` to read the sample book without the
+text service.
 
 ```
 cd templates
-npm install --ignore-scripts
 node --test tests/*.test.js
 ```
