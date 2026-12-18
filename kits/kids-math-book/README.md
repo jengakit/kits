@@ -2,7 +2,7 @@
 
 Ask a maths question and get a short picture book that answers it.
 
-Version 2.0.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts and nothing stored.
+Version 2.1.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts and nothing stored.
 
 ## The cover
 
@@ -22,10 +22,12 @@ groups fill in, parts are coloured. Pages can be read aloud with the browser's o
 the sentence being read is highlighted, a tapped word is read on its own, and the speed is Slow, Normal or Fast.
 Where the browser has no voice for the language, the read controls are hidden.
 
-Pictures are drawn as SVG from a closed library in `public/pictures.js`: `fraction_circle`, `fraction_bar`,
-`number_line`, `array`, `groups`, `ten_frame`, `shapes`, `pattern`, `bar_model`, `clock`, `ruler`, `scale` and
-`balance`. `lib/pictures.js` checks each one: numbers are clamped, gaps are filled from the page's own words, and a
-picture the library cannot draw is replaced by the closest one. A free-form drawing is rebuilt from plain shapes.
+Pictures are drawn for each page from a library of symbols and simple shapes, with labels pointing at the parts they name.
+The diagrams are in `public/pictures.js`: `fraction_circle`, `fraction_bar`, `number_line`, `array`, `groups`,
+`ten_frame`, `shapes`, `pattern`, `bar_model`, `clock`, `ruler`, `scale` and `balance`. Any other picture is a scene
+drawn for its page in `public/scene.js` from shapes, arrows and labels at points; this kit draws no symbols, so
+`public/drawings.js` is empty. `lib/pictures.js` and `lib/scene.js` check each one: numbers are clamped, gaps are filled
+from the page's own words, and a picture that cannot be drawn is replaced by the closest one.
 
 ## Saving
 
