@@ -377,7 +377,7 @@
       row.appendChild(el("span", "nw-label", t.newWord));
       row.appendChild(el("span", "nw-word", w.word));
       row.appendChild(el("span", "nw-meaning", w.meaning));
-      if (readable()) row.appendChild(iconButton("ghost", "speaker", t.hear, function () { sayOnce(w.word + ". " + w.meaning); }));
+      if (readable()) row.appendChild(iconButton("ghost", "speaker", t.hear, function () { sayOnce(w.word); }));
       return row;
     }
 
