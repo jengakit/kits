@@ -14,7 +14,7 @@ const { WIDTH, HEIGHT, LIMITS, COLOURS, SHAPES, PATH_OK, POINTS_OK } = Scene;
 // Plain text a reader sees: no markup characters, no control characters.
 function str(value, max) {
   if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u001f\u007f<>&"']/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return value.replace(/[\u0000-\u001f\u007f<>&"]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function key(value) {
