@@ -25,9 +25,13 @@ A book is:
 - the question, language, ages, level and date it was made, added by the
   server so the imprint page is drawn from the book
 
-Pictures come from the closed list in templates/public/pictures.js: fraction
-circles and bars, number lines, arrays, groups, ten frames, shapes, patterns,
-bar models, clocks, rulers, scales and balances.
+Every picture shows the thing its page talks about. It is either a diagram
+from the closed list in templates/public/pictures.js (fraction circles and
+bars, number lines, arrays, groups, ten frames, shapes, patterns, bar models,
+clocks, rulers, scales and balances), used only when the page is about what
+that diagram draws, or a scene drawn for the page from simple shapes, arrows
+and labels pointing at points (templates/public/scene.js draws it,
+templates/lib/scene.js checks it).
 
 Subject: maths only. Counting, adding and taking away, times and sharing,
 shapes, fractions, patterns, measuring, time and simple ideas about algebra.

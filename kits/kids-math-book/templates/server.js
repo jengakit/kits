@@ -3,6 +3,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const relay = require("./lib/relay");
 const book = require("./lib/book");
@@ -67,6 +68,32 @@ function readBody(req) {
   });
 }
 
+// A book takes longer than the edge in front of the app will hold a request
+// open, so the browser is answered at once with a job id and fetches the
+// book when it is ready. ?wait=1 keeps the held request for callers that
+// want the book in the reply.
+const MAX_WRITING = 8;
+const KEEP_DONE_MS = 10 * 60 * 1000;
+const KEEP_WRITING_MS = 5 * 60 * 1000;
+const jobs = new Map();
+
+function writingCount() {
+  let n = 0;
+  for (const job of jobs.values()) if (job.state === "writing") n += 1;
+  return n;
+}
+
+// A finished book nobody fetched, or a write that never came back, would
+// otherwise stay in memory for the life of the process.
+function sweep() {
+  const now = Date.now();
+  for (const [id, job] of jobs) {
+    const old = job.state === "writing" ? now - job.startedAt > KEEP_WRITING_MS : now - job.madeAt > KEEP_DONE_MS;
+    if (old) jobs.delete(id);
+  }
+}
+setInterval(sweep, 30000).unref();
+
 async function makeBook(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
   if (!allowed(ip)) return send(res, 429, { error: "Too many books. Wait a minute.", code: "too_many" });
@@ -79,16 +106,42 @@ async function makeBook(req, res) {
     if (err instanceof book.BookError) return send(res, 400, { error: err.message, code: err.code });
     return send(res, 400, { error: "Type a question first.", code: "type_first" });
   }
-  try {
-    return send(res, 200, await writeBook(topic, choices));
-  } catch (err) {
-    if (err instanceof relay.RelayError) {
-      return send(res, STATUS[err.code] || 500, { error: err.message, code: err.code });
+  const wait = new URL(req.url, "http://local").searchParams.get("wait") === "1";
+  if (wait) {
+    try {
+      return send(res, 200, await writeBook(topic, choices));
+    } catch (err) {
+      const [status, body] = failure(err);
+      return send(res, status, body);
     }
-    if (err instanceof book.BookError) return send(res, 500, { error: "The book was not ready. Try again.", code: "not_ready" });
-    console.error("book failed:", err && err.message);
-    return send(res, 500, { error: "Something went wrong. Try again.", code: "error" });
   }
+  sweep();
+  if (writingCount() >= MAX_WRITING) return send(res, 429, { error: "Too many books. Wait a minute.", code: "too_many" });
+  const id = crypto.randomUUID();
+  const job = { state: "writing", startedAt: Date.now(), madeAt: 0, book: null, status: 0, body: null };
+  jobs.set(id, job);
+  writeBook(topic, choices).then(
+    (made) => { job.state = "done"; job.book = made; job.madeAt = Date.now(); },
+    (err) => { [job.status, job.body] = failure(err); job.state = "failed"; job.madeAt = Date.now(); }
+  );
+  return send(res, 202, { id });
+}
+
+// The answer a finished job gives is handed over once, then forgotten.
+function bookJob(res, id) {
+  const job = jobs.get(id);
+  if (!job) return send(res, 404, { error: "That book is gone. Ask again.", code: "gone" });
+  if (job.state === "writing") return send(res, 200, { state: "writing" });
+  jobs.delete(id);
+  if (job.state === "done") return send(res, 200, { state: "done", book: job.book });
+  return send(res, job.status, job.body);
+}
+
+function failure(err) {
+  if (err instanceof relay.RelayError) return [STATUS[err.code] || 500, { error: err.message, code: err.code }];
+  if (err instanceof book.BookError) return [500, { error: "The book was not ready. Try again.", code: "not_ready" }];
+  console.error("book failed:", err && err.message);
+  return [500, { error: "Something went wrong. Try again.", code: "error" }];
 }
 
 // The proxy in front of the app replaces a 502 or a 504 with its own HTML
@@ -137,6 +190,10 @@ const server = http.createServer((req, res) => {
   if (pathname === "/api/book") {
     if (req.method !== "POST") return send(res, 405, { error: "Not allowed." });
     return makeBook(req, res);
+  }
+  if (pathname.startsWith("/api/book/")) {
+    if (req.method !== "GET") return send(res, 405, { error: "Not allowed." });
+    return bookJob(res, pathname.slice("/api/book/".length));
   }
   if (req.method !== "GET") return send(res, 405, "Not allowed");
   return serveStatic(req, res);

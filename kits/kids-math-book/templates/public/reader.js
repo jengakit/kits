@@ -72,11 +72,28 @@
   }
 
   /* ---------- read-aloud ---------- */
+  // Voices that sing, whisper or play a sound effect instead of reading.
+  var NOVELTY = ["Albert", "Bad News", "Bahh", "Bells", "Boing", "Bubbles", "Cellos", "Deranged", "Good News", "Jester",
+    "Organ", "Superstar", "Trinoids", "Whisper", "Wobble", "Zarvox", "Junior", "Ralph", "Fred", "Kathy"];
+
+  function novelty(name) {
+    name = String(name || "");
+    return NOVELTY.some(function (n) { return name === n || name.indexOf(n + " ") === 0; });
+  }
+
+  // One utterance per piece of text, queued in order. Every utterance is held
+  // until it ends, because a collected utterance is dropped mid-sentence. A
+  // speak in the same tick as a cancel is lost on some phones, so it waits a
+  // tick. Each run has a number; handlers from an older run do nothing.
   var Speech = {
+    run: 0, live: [], timer: null, keep: null, fresh: false, unlocked: false, primer: null,
     ok: function () { return "speechSynthesis" in g() && "SpeechSynthesisUtterance" in g(); },
     voice: function (code) {
-      var list = this.ok() ? g().speechSynthesis.getVoices() : [];
-      for (var i = 0; i < list.length; i++) if (String(list[i].lang || "").toLowerCase().indexOf(code) === 0) return list[i];
+      var list = this.ok() ? g().speechSynthesis.getVoices() || [] : [], i;
+      function fits(v) { return String(v.lang || "").toLowerCase().indexOf(code) === 0; }
+      for (i = 0; i < list.length; i++) if (list[i].default && fits(list[i])) return list[i];
+      for (i = 0; i < list.length; i++) if (list[i].localService && fits(list[i]) && !novelty(list[i].name)) return list[i];
+      for (i = 0; i < list.length; i++) if (fits(list[i])) return list[i];
       return null;
     },
     // No voice list at all means the browser has not said; the default voice reads.
@@ -85,19 +102,69 @@
       var list = g().speechSynthesis.getVoices();
       return !list.length || !!this.voice(code);
     },
-    stop: function () { if (this.ok()) g().speechSynthesis.cancel(); },
-    say: function (text, code, rate, hooks) {
-      if (!this.ok() || !text) return null;
-      var u = new g().SpeechSynthesisUtterance(text), v = this.voice(code);
+    // Ends the current run. Returns true when something had to be cancelled.
+    stop: function () {
+      var self = this;
+      this.run++;
+      if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+      if (this.keep) { clearInterval(this.keep); this.keep = null; }
+      this.live = [];
+      if (!this.ok()) return false;
+      var synth = g().speechSynthesis;
+      if (!synth.speaking && !synth.pending) return false;
+      synth.cancel();
+      this.fresh = true;
+      setTimeout(function () { self.fresh = false; }, 0);
+      return true;
+    },
+    utter: function (text, code, rate) {
+      var W = g();
+      var u = new W.SpeechSynthesisUtterance(text), v = this.voice(code);
       if (v) u.voice = v;
       u.lang = v ? v.lang : code;
       u.rate = rate;
-      hooks = hooks || {};
-      u.onstart = hooks.start || null;
-      u.onboundary = hooks.boundary || null;
-      u.onend = u.onerror = hooks.end || null;
-      g().speechSynthesis.speak(u);
       return u;
+    },
+    // Speaks the texts in order. hooks.start(i) runs as text i begins,
+    // hooks.end() once the last one is done.
+    say: function (texts, code, rate, hooks) {
+      if (typeof texts === "string") texts = [texts];
+      texts = (texts || []).filter(function (x) { return x; });
+      if (!this.ok() || !texts.length) return false;
+      hooks = hooks || {};
+      var self = this, defer = this.stop() || this.fresh, run = this.run;
+      function queue() {
+        self.timer = null;
+        if (run !== self.run) return;
+        var synth = g().speechSynthesis;
+        texts.forEach(function (text, i) {
+          var u = self.utter(text, code, rate);
+          u.onstart = function () { if (run === self.run && hooks.start) hooks.start(i); };
+          u.onend = u.onerror = function () {
+            var at = self.live.indexOf(u);
+            if (at >= 0) self.live.splice(at, 1);
+            if (run !== self.run || i !== texts.length - 1) return;
+            if (self.keep) { clearInterval(self.keep); self.keep = null; }
+            self.live = [];
+            if (hooks.end) hooks.end();
+          };
+          self.live.push(u);
+          synth.speak(u);
+        });
+        // A long read can stall in a paused state; nudge it while it plays.
+        self.keep = setInterval(function () { if (synth.paused) synth.resume(); }, 8000);
+      }
+      if (defer) this.timer = setTimeout(queue, 0);
+      else { this.unlocked = true; queue(); }
+      return true;
+    },
+    // The first tap anywhere speaks nothing once, so later speaks are allowed.
+    unlock: function () {
+      if (this.unlocked || !this.ok()) return;
+      this.unlocked = true;
+      var W = g();
+      this.primer = new W.SpeechSynthesisUtterance("");
+      W.speechSynthesis.speak(this.primer);
     }
   };
 
@@ -135,7 +202,6 @@
     function stopReading() {
       Speech.stop();
       state.playing = false;
-      if (live.text) live.text.classList.remove("all");
       if (live.sentences) live.sentences.forEach(function (s) { s.node.classList.remove("on"); });
       syncPlay();
     }
@@ -148,26 +214,21 @@
       live.play.setAttribute("aria-pressed", state.playing ? "true" : "false");
     }
 
-    // Reads the current page aloud and lights the sentence being spoken. The
-    // whole paragraph is lit until the first boundary event, so a browser
-    // that never sends one still shows what is being read.
+    // Reads the current page aloud one sentence at a time and lights each
+    // sentence as it begins.
     function readPage() {
       if (!live.text || !live.sentences) return;
-      Speech.stop();
-      var full = live.full, parts = live.sentences, seen = false;
+      var parts = live.sentences, spoken = [];
+      parts.forEach(function (s) { if (s.text.trim()) spoken.push(s); });
+      if (!spoken.length) return;
+      function clear() { parts.forEach(function (s) { s.node.classList.remove("on"); }); }
       state.playing = true;
       syncPlay();
-      Speech.say(full, lang.code, RATES[state.rate], {
-        start: function () { if (!seen) live.text.classList.add("all"); },
-        boundary: function (e) {
-          if (typeof e.charIndex !== "number") return;
-          if (!seen) { seen = true; live.text.classList.remove("all"); }
-          parts.forEach(function (s) { s.node.classList.toggle("on", e.charIndex >= s.start && e.charIndex < s.end); });
-        },
+      Speech.say(spoken.map(function (s) { return s.text.trim(); }), lang.code, RATES[state.rate], {
+        start: function (i) { clear(); spoken[i].node.classList.add("on"); },
         end: function () {
           state.playing = false;
-          live.text.classList.remove("all");
-          parts.forEach(function (s) { s.node.classList.remove("on"); });
+          clear();
           syncPlay();
         }
       });
@@ -195,7 +256,6 @@
       });
       live.text = p;
       live.sentences = parts;
-      live.full = text;
       return p;
     }
 
@@ -317,7 +377,7 @@
       row.appendChild(el("span", "nw-label", t.newWord));
       row.appendChild(el("span", "nw-word", w.word));
       row.appendChild(el("span", "nw-meaning", w.meaning));
-      if (readable()) row.appendChild(iconButton("ghost", "speaker", t.hear, function () { sayOnce(w.word + ". " + w.meaning); }));
+      if (readable()) row.appendChild(iconButton("ghost", "speaker", t.hear, function () { sayOnce(w.word); }));
       return row;
     }
 
@@ -497,7 +557,8 @@
       g().scrollTo(0, 0);
       var h = scr.querySelector("h1, h2, .read");
       if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
-      if (state.auto && (s.kind === "page" || s.kind === "try") && readable()) setTimeout(function () { if (screens[state.at] === s) readPage(); }, 300);
+      // Inside the click that turned the page, so the browser lets it speak.
+      if (state.auto && (s.kind === "page" || s.kind === "try") && readable()) readPage();
     }
 
     function go(to) {
@@ -516,7 +577,9 @@
     // Voices can arrive after the first paint; redraw so the read controls match.
     function onVoices() { if (!state.playing && root.isConnected) render(true); }
     var synth = Speech.ok() ? g().speechSynthesis : null;
+    function unlock() { Speech.unlock(); }
     document.addEventListener("keydown", onKey);
+    root.addEventListener("click", unlock);
     g().addEventListener("pagehide", stopReading);
     if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", onVoices);
 
@@ -529,6 +592,7 @@
       destroy: function () {
         stopReading();
         document.removeEventListener("keydown", onKey);
+        root.removeEventListener("click", unlock);
         g().removeEventListener("pagehide", stopReading);
         if (synth && synth.removeEventListener) synth.removeEventListener("voiceschanged", onVoices);
         root.textContent = "";
@@ -536,5 +600,5 @@
     };
   }
 
-  return { mount: mount, sentences: sentences, RATES: RATES };
+  return { mount: mount, sentences: sentences, RATES: RATES, Speech: Speech };
 });
