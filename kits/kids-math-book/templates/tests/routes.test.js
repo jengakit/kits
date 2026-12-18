@@ -33,7 +33,7 @@ test.after(() => {
 
 let ip = 1;
 async function post(body) {
-  const res = await fetch(base + "/api/book", {
+  const res = await fetch(base + "/api/book?wait=1", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Forwarded-For": "10.1.0." + ip++ },
     body: JSON.stringify(body),

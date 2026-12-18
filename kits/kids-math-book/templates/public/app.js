@@ -10,7 +10,7 @@
   var NS = "http://www.w3.org/2000/svg";
   var AGES = ["4-6", "6-8", "9-11"], LEVELS = [1, 2, 3];
   var params = new URLSearchParams(location.search);
-  var reader = null, book = null, format = "web";
+  var reader = null, book = null, format = "web", asking = 0;
 
   function read(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
   function write(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* not kept */ } }
@@ -110,6 +110,7 @@
   }
 
   function home() {
+    asking += 1;
     if (reader) { reader.destroy(); reader = null; }
     $("print").textContent = "";
     show("cover");
@@ -127,6 +128,39 @@
     return (body && body.error) || e.error;
   }
 
+  // The server answers a book request at once with an id and the book is
+  // fetched when it is ready, because the edge in front of the app cuts off a
+  // request held open longer than a minute and a book can take longer.
+  var POLL_FOR_MS = 4 * 60 * 1000;
+
+  function readJson(r, e) {
+    var type = r.headers.get("content-type") || "";
+    if (type.indexOf("application/json") < 0) throw new Error(e.timeout);
+    return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+  }
+
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+
+  function poll(id, mine, e) {
+    var started = Date.now(), tries = 0;
+    function next() {
+      if (mine !== asking) return Promise.reject(null);
+      if (Date.now() - started > POLL_FOR_MS) return Promise.reject(new Error(e.timeout));
+      tries += 1;
+      return wait(tries > 10 ? 3000 : 2000).then(function () {
+        if (mine !== asking) throw null;
+        return fetch("/api/book/" + encodeURIComponent(id));
+      }).then(function (r) { return readJson(r, e); }).then(function (r) {
+        // A book the server no longer holds reads as a plain failure in the child's language.
+        if (r.status === 404) throw new Error(e.error);
+        if (!r.ok) throw new Error(errorText(r.body, r.status));
+        if (r.body.state === "done") return r.body.book;
+        return next();
+      });
+    }
+    return next();
+  }
+
   function ask(topic) {
     var e = words().err;
     topic = String(topic || "").trim();
@@ -134,24 +168,25 @@
     if (topic.length > 120) { note(e.too_long); return; }
     note("");
     show("wait");
+    var mine = ++asking;
     fetch("/api/book", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ topic: topic, language: choice.language, ages: choice.ages, level: choice.level })
-    }).then(function (r) {
-      var type = r.headers.get("content-type") || "";
-      if (type.indexOf("application/json") < 0) throw new Error(e.timeout);
-      return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
-    }).then(function (r) {
+    }).then(function (r) { return readJson(r, e); }).then(function (r) {
       if (!r.ok) throw new Error(errorText(r.body, r.status));
-      if (r.body.offTopic) {
+      return r.status === 202 ? poll(r.body.id, mine, e) : r.body;
+    }).then(function (b) {
+      if (mine !== asking) return;
+      if (b.offTopic) {
         show("cover");
-        note(r.body.redirect);
-        if (r.body.suggestions && r.body.suggestions.length) examples(r.body.suggestions);
+        note(b.redirect);
+        if (b.suggestions && b.suggestions.length) examples(b.suggestions);
         return;
       }
-      open(r.body, 0);
+      open(b, 0);
     }).catch(function (err) {
+      if (err === null || mine !== asking) return;
       show("cover");
       note(err && err.message ? err.message : e.error);
     });
