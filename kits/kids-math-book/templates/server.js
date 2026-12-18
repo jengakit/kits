@@ -7,6 +7,8 @@ const path = require("path");
 const relay = require("./lib/relay");
 const book = require("./lib/book");
 const prompt = require("./lib/prompt");
+process.on("unhandledRejection", (err) => { console.error("unhandled rejection", err); });
+process.on("uncaughtException", (err) => { console.error("uncaught exception", err); });
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -18,6 +20,7 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
 };
 
 const hits = new Map();
@@ -53,7 +56,7 @@ function readBody(req) {
     req.on("data", (c) => {
       size += c.length;
       if (size > MAX_BODY) {
-        reject(new book.BookError("That question is too long."));
+        reject(new book.BookError("That question is too long.", "too_long"));
         req.destroy();
         return;
       }
@@ -66,24 +69,25 @@ function readBody(req) {
 
 async function makeBook(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
-  if (!allowed(ip)) return send(res, 429, { error: "Too many books. Wait a minute." });
-  let topic;
+  if (!allowed(ip)) return send(res, 429, { error: "Too many books. Wait a minute.", code: "too_many" });
+  let topic, choices;
   try {
     const raw = JSON.parse((await readBody(req)) || "{}");
     topic = book.cleanTopic(raw.topic);
+    choices = book.cleanChoices(raw);
   } catch (err) {
-    const message = err instanceof book.BookError ? err.message : "Type a question first.";
-    return send(res, 400, { error: message });
+    if (err instanceof book.BookError) return send(res, 400, { error: err.message, code: err.code });
+    return send(res, 400, { error: "Type a question first.", code: "type_first" });
   }
   try {
-    return send(res, 200, await writeBook(topic));
+    return send(res, 200, await writeBook(topic, choices));
   } catch (err) {
     if (err instanceof relay.RelayError) {
-      return send(res, STATUS[err.code] || 500, { error: err.message });
+      return send(res, STATUS[err.code] || 500, { error: err.message, code: err.code });
     }
-    if (err instanceof book.BookError) return send(res, 500, { error: "The book was not ready. Try again." });
+    if (err instanceof book.BookError) return send(res, 500, { error: "The book was not ready. Try again.", code: "not_ready" });
     console.error("book failed:", err && err.message);
-    return send(res, 500, { error: "Something went wrong. Try again." });
+    return send(res, 500, { error: "Something went wrong. Try again.", code: "error" });
   }
 }
 
@@ -94,12 +98,13 @@ const STATUS = { unavailable: 503, busy: 429 };
 
 // Two tries. A reply that came back cut short or unreadable is usually the
 // model's variance, and a second ask is cheaper than a failed book.
-async function writeBook(topic) {
+async function writeBook(topic, choices) {
+  const meta = { topic, ...book.cleanChoices(choices), madeOn: new Date().toISOString().slice(0, 10) };
   let last;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const text = await relay.ask(prompt.SYSTEM_PROMPT, prompt.userPrompt(topic));
-      return book.normalise(text);
+      const text = await relay.ask(prompt.systemPrompt(meta), prompt.userPrompt(topic));
+      return book.normalise(text, meta);
     } catch (err) {
       const again = (err instanceof relay.RelayError && err.code === "cut") || err instanceof book.BookError;
       if (!again) throw err;
@@ -137,10 +142,8 @@ const server = http.createServer((req, res) => {
   return serveStatic(req, res);
 });
 
-module.exports = { server, writeBook };
-
 if (require.main === module) {
   server.listen(PORT, "0.0.0.0", () => console.log("listening on " + PORT));
 }
 
-module.exports = { server };
+module.exports = { server, writeBook };

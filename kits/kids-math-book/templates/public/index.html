@@ -1,43 +1,94 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Math Book</title>
+<title>Maths Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="app">
-  <section id="ask" class="screen" aria-labelledby="ask-title">
-    <h1 id="ask-title">Math Book</h1>
-    <form id="ask-form" autocomplete="off">
-      <label for="topic" class="sr">Your question</label>
-      <input id="topic" name="topic" type="text" maxlength="120" placeholder="e.g. how do fractions work" required>
-      <button type="submit" class="primary" id="make">Make my book</button>
-    </form>
-    <div class="chips" id="chips"></div>
-    <p id="ask-note" class="note" role="status" aria-live="polite"></p>
+  <section id="cover" class="scr cover">
+    <header class="cover-bar">
+      <div class="brandline" id="cover-brand"><span data-s="series">Picture Books</span></div>
+      <span class="strap" data-s="strap">Ask a question. Get a book.</span>
+    </header>
+    <div class="cover-main" id="cover-main">
+      <div class="cover-mark" id="cover-mark"></div>
+      <div class="cover-col">
+        <div class="cover-head">
+          <p class="series-for" data-s="seriesFor">Picture Books for</p>
+          <h1 data-s="subject">Maths</h1>
+          <p class="band" id="band">Ages 6 to 8</p>
+        </div>
+        <form id="ask-form" class="ask" autocomplete="off" novalidate>
+          <label for="topic" class="sr" data-s="question">Question</label>
+          <input id="topic" type="text" maxlength="120" placeholder="e.g. what is a fraction">
+          <div class="chips examples" id="examples"></div>
+          <div class="choices">
+            <div class="choice">
+              <span class="choice-label" id="ages-label" data-s="ages">Ages</span>
+              <div class="seg wide" id="ages" role="group" aria-labelledby="ages-label"></div>
+            </div>
+            <div class="choice">
+              <span class="choice-label" id="level-label" data-s="level">Level</span>
+              <div class="seg wide" id="level" role="group" aria-labelledby="level-label"></div>
+            </div>
+          </div>
+          <div class="choice">
+            <span class="choice-label" id="lang-label" data-s="readIn">Read in</span>
+            <div class="chips langs" id="langs" role="group" aria-labelledby="lang-label"></div>
+          </div>
+          <button type="submit" class="btn primary big open" id="open"><span data-s="open">Open</span></button>
+          <p id="note" class="note" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
   </section>
 
-  <section id="wait" class="screen" hidden aria-live="polite">
-    <div class="spinner" aria-hidden="true"></div>
-    <p class="big">Writing your book...</p>
+  <section id="wait" class="scr wait" hidden aria-live="polite">
+    <div id="wait-mark"></div>
+    <p data-s="making">Making the book.</p>
   </section>
 
-  <section id="book" class="screen" hidden>
-    <div class="topbar">
-      <button type="button" class="quiet" id="home">New question</button>
-      <button type="button" class="quiet" id="speak" hidden>Read it to me</button>
-    </div>
-    <div class="page" id="page" tabindex="-1" aria-live="polite"></div>
-    <div class="nav">
-      <button type="button" class="secondary" id="back">Back</button>
-      <span id="count" class="count"></span>
-      <button type="button" class="primary" id="next">Next</button>
-    </div>
-  </section>
+  <div id="reader" class="reader" hidden></div>
 </main>
+
+<div id="print" class="print-book" aria-hidden="true"></div>
+
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="scrim" id="sheet-scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head">
+      <h2 id="sheet-title" data-s="saveTitle">Save this book</h2>
+      <button type="button" class="iconbtn ghost" id="sheet-close" aria-label="Close"></button>
+    </div>
+    <div class="formats">
+      <button type="button" class="format" id="fmt-web" aria-pressed="true">
+        <span class="f-name" data-s="webPage">Web page</span>
+        <span class="f-file" id="fmt-file"></span>
+      </button>
+      <button type="button" class="format" id="fmt-pdf" aria-pressed="false">
+        <span class="f-name" data-s="pdf">PDF</span>
+      </button>
+    </div>
+    <div class="sheet-foot">
+      <span id="sheet-meta"></span>
+      <button type="button" class="btn primary big" id="sheet-save" data-s="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="strings.js"></script>
+<script src="drawings.js"></script>
 <script src="pictures.js"></script>
+<script src="export.js"></script>
+<script src="reader.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
