@@ -80,7 +80,6 @@
 
   function picture(spec, stage) {
     if (!spec || !Pictures) return "";
-    if (spec.type === "custom") return '<img src="' + esc(Pictures.freeformSrc(spec)) + '" alt="' + esc(Pictures.describe(spec)) + '">';
     var bare = {};
     Object.keys(spec).forEach(function (k) { if (k !== "label") bare[k] = spec[k]; });
     return Pictures.svg(bare, stage);
@@ -145,7 +144,7 @@
     return "<script>\n" + String(text || "").replace(/<\/script/gi, "<\\/script") + "\n</script>\n";
   }
 
-  // assets: { css, strings, drawings, pictures, exporter, reader } as text.
+  // assets: { css, strings, drawings, scene, pictures, exporter, reader } as text.
   function buildStandaloneHtml(book, assets) {
     var a = assets || {}, lang = Strings.lang(book.language);
     var data = JSON.stringify(book).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -154,7 +153,7 @@
       "<title>" + esc(book.title || book.question) + "</title>\n<style>\n" + String(a.css || "").replace(/<\/style/gi, "<\\/style") + "\n</style>\n</head>\n<body>\n" +
       '<main id="app"><div id="reader" class="reader"></div></main>\n' +
       '<div id="print" class="print-book">' + printMarkup(book) + "</div>\n" +
-      script(a.strings) + script(a.drawings) + script(a.pictures) + script(a.exporter) + script(a.reader) +
+      script(a.strings) + script(a.drawings) + script(a.scene) + script(a.pictures) + script(a.exporter) + script(a.reader) +
       script("var BOOK = " + data + ";\nReader.mount(document.getElementById(\"reader\"), BOOK, { standalone: true });") +
       "</body>\n</html>\n";
   }

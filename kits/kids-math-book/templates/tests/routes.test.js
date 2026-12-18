@@ -33,7 +33,7 @@ test.after(() => {
 
 let ip = 1;
 async function post(body) {
-  const res = await fetch(base + "/api/book", {
+  const res = await fetch(base + "/api/book?wait=1", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Forwarded-For": "10.1.0." + ip++ },
     body: JSON.stringify(body),
@@ -84,7 +84,7 @@ test("the static files, health and state answer", async () => {
   const json = await fetch(base + "/sample-book.json");
   assert.match(json.headers.get("content-type"), /application\/json/);
   assert.strictEqual((await json.json()).pages.length, 7);
-  for (const f of ["strings.js", "reader.js", "export.js", "pictures.js", "app.js", "style.css"]) {
+  for (const f of ["strings.js", "reader.js", "export.js", "drawings.js", "scene.js", "pictures.js", "app.js", "style.css"]) {
     assert.strictEqual((await fetch(base + "/" + f)).status, 200, f);
   }
   assert.deepStrictEqual(await (await fetch(base + "/healthz")).json(), { ok: true });
