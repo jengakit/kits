@@ -167,6 +167,18 @@ test("voice choice: the default voice first, novelty voices skipped", () => {
   }
 });
 
+test("Patwa has no voice: no read controls, even when the browser lists no voices", () => {
+  try {
+    global.window = fakeWindow([]);
+    assert.strictEqual(Speech.canRead("jam"), false);
+    global.window = fakeWindow([{ name: "Samantha", lang: "en-US", localService: true }]);
+    assert.strictEqual(Speech.canRead("jam"), false);
+    assert.strictEqual(Speech.voice("jam"), null);
+  } finally {
+    delete global.window;
+  }
+});
+
 test("while playing, a paused engine is resumed every 8 seconds", (t) => {
   const win = fakeWindow(EN);
   reset(t, win);
@@ -267,6 +279,27 @@ function mountBook(t) {
 function buttonWith(root, label) {
   return root.all().find((n) => n.tagName === "BUTTON" && n.textContent === label);
 }
+
+test("a Patwa book shows no read controls and no error", (t) => {
+  const win = fakeWindow(EN);
+  reset(t, win);
+  win.Strings = Strings;
+  win.Pictures = { svg: () => "", describe: () => "", stages: () => 0, freeformSrc: () => "" };
+  win.Export = { markSvg: () => "", wordmarkSvg: () => "", imprintRows: () => [], year: () => 2026 };
+  global.document = fakeDocument();
+  global.DOMParser = class { parseFromString() { return { documentElement: new Node("svg") }; } };
+  t.after(() => { delete global.document; delete global.DOMParser; });
+  const root = new Node("div");
+  root.isConnected = true;
+  const reader = Reader.mount(root, Object.assign({}, BOOK, { language: "jam" }), {});
+  const jam = Strings.table("jam");
+  reader.go(1);
+  assert.ok(!buttonWith(root, jam.readToMe));
+  assert.ok(!buttonWith(root, Strings.table("en").readToMe));
+  assert.ok(!buttonWith(root, jam.hear));
+  assert.deepStrictEqual(win.log, []);
+  reader.destroy();
+});
 
 test("Read to me on the title page reads the first page inside the click", (t) => {
   const { win, root, reader } = mountBook(t);
