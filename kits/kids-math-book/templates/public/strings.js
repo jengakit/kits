@@ -1,6 +1,6 @@
 "use strict";
 
-// Every word the app itself shows, in the eight reading languages. The book's
+// Every word the app itself shows, in the nine reading languages. The book's
 // own words come from the book. Every language carries every key; a test
 // holds them equal.
 
@@ -16,7 +16,8 @@
     { code: "sw", name: "Kiswahili" },
     { code: "yo", name: "Yorùbá" },
     { code: "ha", name: "Hausa" },
-    { code: "ar", name: "العربية", dir: "rtl" }
+    { code: "ar", name: "العربية", dir: "rtl" },
+    { code: "jam", name: "Patwa" }
   ];
 
   var T = {
@@ -202,6 +203,29 @@
         timeout: "استغرق الكتاب وقتاً طويلاً. حاول مرة أخرى.", unreachable: "استغرق الكتاب وقتاً طويلاً. حاول مرة أخرى.",
         failed: "تعذّرت كتابة الكتاب. حاول مرة أخرى.", not_ready: "لم يكن الكتاب جاهزاً. حاول مرة أخرى.",
         error: "حدث خطأ. حاول مرة أخرى."
+      }
+    },
+    jam: {
+      series: "Piktcha Buk dem", seriesFor: "Piktcha Buk dem fi", subject: "Maths", strap: "Aks a kwestian. Get a buk.",
+      question: "Kwestian", placeholder: "e.g. wa a fraksyan",
+      ages: "Iyaz", agesBand: "Iyaz {a}", ageRange: { "4-6": "4 tu 6", "6-8": "6 tu 8", "9-11": "9 tu 11" },
+      level: "Levl", levelN: "Levl {n}", readIn: "Riid iina", open: "Opn", making: "Wi a mek di buk.",
+      begin: "Biginn", seriesRow: "Siriiz", language: "Langgwij", made: "Mek", cover: "Kova", youAsked: "Yu aks",
+      readToMe: "Riid tu mi", iWillRead: "Mi wi riid", pause: "Hol awn", speed: "Spiid", slow: "Slo", normal: "Nuomal", fast: "Fas",
+      back: "Bak", next: "Neks", pageOf: "Piej {n} a {N}", nOf: "{n} a {N}", questionOf: "Kwestian {n} a {N}",
+      newWord: "Nyuu wod", hear: "Yer it", nextStep: "Neks step", answer: "Ansa", tryAtHome: "Trai a yaad", book: "Buk",
+      right: "Rait", notThis: "No dis wan", yes: "Yes.", readIt: "Riid it", quiz: "Kwiz", answers: "Ansa dem",
+      backTitle: "Piktcha Buk dem fi {s}, iyaz {a}", inSeries: "Iina dis siriiz", save: "Siev", newQuestion: "Nyuu kwestian",
+      saveTitle: "Siev dis buk", webPage: "Web piej", pdf: "PDF",
+      close: "Shut", saved: "Siev dun.",
+      examples: ["Wa a fraksyan?", "Ou mi fi tel di taim?", "Ou fi shier op egzakli?", "Ou mieni sait a hegzagan av?", "Wa kom neks iina a patn?"],
+      err: {
+        type_first: "Taip a kwestian fos.", too_long: "Dat kwestian tuu lang.", bad_choice: "Dat chois no deh yah.",
+        cut: "Di buk kot shaat. Trai agen.", unavailable: "Buk dem no deh yah rait nuo.",
+        too_many: "Tuu plenti buk dem. Wiet wan minit.",
+        timeout: "Di buk tek tuu lang. Trai agen.", unreachable: "Di buk tek tuu lang. Trai agen.",
+        failed: "Wi no kud rait di buk. Trai agen.", not_ready: "Di buk no redi. Trai agen.",
+        error: "Someting go rang. Trai agen."
       }
     }
   };

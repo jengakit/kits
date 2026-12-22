@@ -2,7 +2,7 @@
 
 Ask a maths question and get a short picture book that answers it.
 
-Version 2.1.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts and nothing stored.
+Version 2.2.0. Category `kids`. Family `stamped`. Node 20, port 3000. No accounts and nothing stored.
 
 ## The cover
 
@@ -10,7 +10,7 @@ Version 2.1.0. Category `kids`. Family `stamped`. Node 20, port 3000. No account
 - Ages: 4 to 6, 6 to 8 (default) or 9 to 11.
 - Level: 1, 2 (default) or 3. The level sets how much text a page carries, how many pages work an example step
   by step, how large the numbers get and how hard the quiz is.
-- Read in: English, Français, Español, Português, Kiswahili, Yorùbá, Hausa or العربية. Arabic books read right to left.
+- Read in: English, Français, Español, Português, Kiswahili, Yorùbá, Hausa, العربية or Patwa (Jamaican Patois). Arabic books read right to left.
 
 The choices are remembered in the browser.
 

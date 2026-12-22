@@ -2,7 +2,7 @@ Plan a deploy of this kit as a standard deploy. The kit is complete: it takes no
 changes from the deploy prompt.
 
 The app is a picture book for any maths question. The reader picks the ages
-(4-6, 6-8 or 9-11), a level (1, 2 or 3) and one of eight reading languages on
+(4-6, 6-8 or 9-11), a level (1, 2 or 3) and one of nine reading languages on
 the cover, and gets an imprint page, a title page, 6 to 8 pages with pictures
 and worked examples, a try-at-home page, a three-question quiz and a back
 cover. A book can be saved as one offline web page or printed to PDF.

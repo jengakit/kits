@@ -20,7 +20,7 @@ test("missing choices take the defaults", () => {
 });
 
 test("every listed choice is accepted", () => {
-  for (const language of ["en", "fr", "es", "pt", "sw", "yo", "ha", "ar"]) {
+  for (const language of ["en", "fr", "es", "pt", "sw", "yo", "ha", "ar", "jam"]) {
     for (const ages of ["4-6", "6-8", "9-11"]) {
       for (const level of [1, 2, 3]) assert.deepStrictEqual(book.cleanChoices({ language, ages, level }), { language, ages, level });
     }
