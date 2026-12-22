@@ -108,3 +108,8 @@ test("the four worked scenes survive the checks unchanged", () => {
   assert.ok(text.includes('"fill":"orange"') && text.includes("one quarter"));
   assert.ok(text.includes('"arrow":true'));
 });
+
+test("a Patwa book is asked for in the Cassidy-JLU spelling", () => {
+  assert.strictEqual(prompt.LANGUAGES.jam, "Jamaican Patois (Patwa), written in the Cassidy-JLU spelling");
+  assert.ok(prompt.systemPrompt({ language: "jam", ages: "6-8", level: 2 }).includes("Cassidy-JLU"));
+});

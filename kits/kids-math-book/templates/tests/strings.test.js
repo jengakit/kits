@@ -22,10 +22,12 @@ function leaves(obj, out = []) {
   return out;
 }
 
-test("the eight reading languages match the languages the server accepts", () => {
+test("the nine reading languages match the languages the server accepts", () => {
   assert.deepStrictEqual(strings.LANGS.map((l) => l.code), Object.keys(prompt.LANGUAGES));
   assert.deepStrictEqual(Object.keys(strings.TABLE), Object.keys(prompt.LANGUAGES));
   assert.strictEqual(strings.lang("ar").dir, "rtl");
+  assert.strictEqual(strings.lang("jam").name, "Patwa");
+  assert.strictEqual(strings.lang("jam").dir, undefined);
 });
 
 test("every language has every key", () => {

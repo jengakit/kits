@@ -13,6 +13,7 @@ const LANGUAGES = {
   yo: "Yoruba (with full tone marks)",
   ha: "Hausa (with the hooked letters)",
   ar: "Modern Standard Arabic",
+  jam: "Jamaican Patois (Patwa), written in the Cassidy-JLU spelling",
 };
 
 const AGES = {

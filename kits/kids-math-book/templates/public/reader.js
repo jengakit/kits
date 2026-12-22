@@ -15,6 +15,9 @@
     save: "M12 4v11M7 10l5 5 5-5M5 20h14", speaker: "M4 9v6h4l5 4V5L8 9H4z", wave: "M16 8a5 5 0 010 8"
   };
 
+  // Languages no browser has a voice for: the read controls never show.
+  var NO_VOICE = ["jam"];
+
   function g() { return typeof window !== "undefined" ? window : {}; }
 
   function store(key, value) {
@@ -98,7 +101,7 @@
     },
     // No voice list at all means the browser has not said; the default voice reads.
     canRead: function (code) {
-      if (!this.ok()) return false;
+      if (!this.ok() || NO_VOICE.indexOf(code) >= 0) return false;
       var list = g().speechSynthesis.getVoices();
       return !list.length || !!this.voice(code);
     },
