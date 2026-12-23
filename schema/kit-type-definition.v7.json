@@ -201,9 +201,85 @@
           },
           "group": {
             "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "value",
+                "label"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "default": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          "docs": {
+            "type": "string",
+            "pattern": "^https://"
           }
-        }
-      }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "select"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "options"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "secret": {
+                  "const": true
+                }
+              },
+              "required": [
+                "secret"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "default"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "maxItems": 24
     },
     "kit_target_object": {
       "type": "object",
@@ -472,6 +548,39 @@
     },
     "user_inputs": {
       "$ref": "#/definitions/user_inputs_array"
+    },
+    "sign_in": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "own_setup"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "deprecated": {
       "type": "boolean"
